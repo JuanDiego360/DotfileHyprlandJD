@@ -46,6 +46,84 @@ GuideTab {
     property var systemPresets: []
     property var userPresets: []
     property var availablePresets: []
+    property var userPresetsByKey: ({})
+    property var userPresetsSigByKey: ({})
+    property var systemPresetsByKey: ({})
+    property var systemPresetsSigByKey: ({})
+    property string lastPresetsJson: ""
+
+    property alias userPresetsModel: userPresetsListModel
+    property alias systemPresetsModel: systemPresetsListModel
+
+    ListModel { id: userPresetsListModel }
+    ListModel { id: systemPresetsListModel }
+
+    function syncPresetList(model, prevMap, prevSig, list, onMapReady) {
+        let arr = Array.isArray(list) ? list : [];
+        let nextMap = {};
+        let nextSig = {};
+        let keys = [];
+        let keySet = {};
+        let changed = Object.keys(prevMap).length !== arr.length;
+        for (let i = 0; i < arr.length; i++) {
+            let item = arr[i];
+            if (!item) continue;
+            let key = String(item.id || item.name || i);
+            if (keySet[key]) continue;
+            keySet[key] = true;
+            keys.push(key);
+            let sig = JSON.stringify(item);
+            nextSig[key] = sig;
+            if (prevSig[key] === sig && prevMap[key]) {
+                nextMap[key] = prevMap[key];
+            } else {
+                nextMap[key] = item;
+                changed = true;
+            }
+        }
+        for (let i = model.count - 1; i >= 0; i--) {
+            if (!keySet[model.get(i).presetKey]) {
+                model.remove(i, 1);
+                changed = true;
+            }
+        }
+        if (onMapReady) onMapReady(nextMap, nextSig, changed);
+        for (let i = 0; i < keys.length; i++) {
+            let key = keys[i];
+            if (i < model.count && model.get(i).presetKey === key) continue;
+            let found = -1;
+            for (let j = i + 1; j < model.count; j++) {
+                if (model.get(j).presetKey === key) {
+                    found = j;
+                    break;
+                }
+            }
+            if (found >= 0) model.move(found, i, 1);
+            else model.insert(i, { presetKey: key });
+        }
+    }
+
+    function applyUserPresetsList(list) {
+        let arr = Array.isArray(list) ? list : [];
+        userPresets = arr;
+        syncPresetList(userPresetsListModel, userPresetsByKey, userPresetsSigByKey, arr, function(nextMap, nextSig, changed) {
+            if (changed) {
+                userPresetsSigByKey = nextSig;
+                userPresetsByKey = nextMap;
+            }
+        });
+    }
+
+    function applySystemPresetsList(list) {
+        let arr = Array.isArray(list) ? list : [];
+        systemPresets = arr;
+        syncPresetList(systemPresetsListModel, systemPresetsByKey, systemPresetsSigByKey, arr, function(nextMap, nextSig, changed) {
+            if (changed) {
+                systemPresetsSigByKey = nextSig;
+                systemPresetsByKey = nextMap;
+            }
+        });
+    }
 
     function reloadPresets() {
         presetsLoader.running = false;
@@ -214,10 +292,11 @@ GuideTab {
         stdout: StdioCollector {
             onStreamFinished: {
                 let out = this.text.trim();
-                if (!out) return;
+                if (!out || out === displayWidgetsRoot.lastPresetsJson) return;
                 try {
                     let arr = JSON.parse(out);
                     if (Array.isArray(arr) && arr.length > 0) {
+                        displayWidgetsRoot.lastPresetsJson = out;
                         displayWidgetsRoot.availablePresets = arr;
                         let sys = [];
                         let usr = [];
@@ -229,8 +308,8 @@ GuideTab {
                                 sys.push(item);
                             }
                         }
-                        displayWidgetsRoot.userPresets = usr;
-                        displayWidgetsRoot.systemPresets = sys;
+                        displayWidgetsRoot.applyUserPresetsList(usr);
+                        displayWidgetsRoot.applySystemPresetsList(sys);
                     }
                 } catch(e) {
                 }
@@ -250,6 +329,11 @@ GuideTab {
         interval: 350
         repeat: false
         onTriggered: displayWidgetsRoot.reloadAllWidgetFiles()
+    }
+
+    function widgetProps(item) {
+        let props = JSON.parse(JSON.stringify(item || {}));
+        return Object.assign(WidgetRegistry.extractProps(props), props.wProps || {});
     }
 
     function applyWidgetPreset(monName, presetData) {
@@ -297,7 +381,7 @@ GuideTab {
             if (isStretchW) resPos.x = 0;
             if (isStretchH) resPos.y = 0;
 
-            formattedList.push({
+            formattedList.push(Object.assign(displayWidgetsRoot.widgetProps(w), {
                 type: type,
                 wType: type,
                 wVariant: w.variant || w.wVariant || defVariant,
@@ -313,7 +397,7 @@ GuideTab {
                 wImagePath: w.imagePath || w.wImagePath || "",
                 imagePath: w.imagePath || w.wImagePath || "",
                 wId: "w_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 1000)
-            });
+            }));
         }
 
         let m = Object.assign({}, displayWidgetsRoot.monitorWidgetsMap);
@@ -321,10 +405,14 @@ GuideTab {
         displayWidgetsRoot.monitorWidgetsMap = m;
 
         if (formattedList.length > 0) {
-            Quickshell.execDetached(["bash", "-c",
-                "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/layout.json\"",
-                "_", Caching.getStateDir("widgets/" + safeM), JSON.stringify(formattedList)]);
-            WidgetSync.applyPreset(monName, formattedList, true);
+            let activeScreen = Quickshell.screens.some(s => WidgetSync.matchesMonitor(monName, s.name));
+            if (!activeScreen) {
+                Quickshell.execDetached(["bash", "-c",
+                    "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/layout.json\"",
+                    "_", Caching.getStateDir("widgets/" + safeM), JSON.stringify(formattedList)]);
+            } else {
+                WidgetSync.applyPreset(monName, formattedList, true);
+            }
         }
     }
 
@@ -357,7 +445,8 @@ GuideTab {
         let cmd = "rm -f \"" + escapeBash(filePath) + "\"";
         Quickshell.execDetached(["bash", "-c", cmd]);
 
-        displayWidgetsRoot.userPresets = displayWidgetsRoot.userPresets.filter(p => p.name !== presetName && p.id !== presetName && p.name !== sanitizeName && p.id !== sanitizeName);
+        displayWidgetsRoot.lastPresetsJson = "";
+        displayWidgetsRoot.applyUserPresetsList(displayWidgetsRoot.userPresets.filter(p => p.name !== presetName && p.id !== presetName && p.name !== sanitizeName && p.id !== sanitizeName));
         displayWidgetsRoot.availablePresets = displayWidgetsRoot.availablePresets.filter(p => p.name !== presetName && p.id !== presetName && p.name !== sanitizeName && p.id !== sanitizeName);
     }
 
@@ -376,7 +465,7 @@ GuideTab {
         let list = widgetsList || [];
         for (let i = 0; i < list.length; i++) {
             let item = list[i];
-            cleanWidgets.push({
+            cleanWidgets.push(Object.assign(displayWidgetsRoot.widgetProps(item), {
                 type: item.type || item.wType || "time",
                 variant: item.variant || item.wVariant || "default",
                 anchor: "",
@@ -389,11 +478,11 @@ GuideTab {
                 opacity: item.opacity !== undefined ? item.opacity : (item.wOpacity !== undefined ? item.wOpacity : 1.0),
                 rotation: item.rotation !== undefined ? item.rotation : (item.wRotation !== undefined ? item.wRotation : 0),
                 imagePath: item.imagePath || item.wImagePath || ""
-            });
+            }));
         }
 
         let presetObj = {
-            id: sanitizeName.toLowerCase().replace(/ /g, "_"),
+            id: sanitizeName,
             name: sanitizeName,
             description: "",
             widgets: cleanWidgets,
@@ -404,11 +493,12 @@ GuideTab {
         presetWriter.path = userPath + "/" + sanitizeName + ".json";
         presetWriter.setText(JSON.stringify(presetObj, null, 2) + "\n");
 
-        let uArr = displayWidgetsRoot.userPresets.filter(p => p.name !== sanitizeName && p.id !== presetObj.id);
+        displayWidgetsRoot.lastPresetsJson = "";
+        let uArr = displayWidgetsRoot.userPresets.filter(p => p.id !== presetObj.id);
         uArr.push(presetObj);
-        displayWidgetsRoot.userPresets = uArr;
+        displayWidgetsRoot.applyUserPresetsList(uArr);
 
-        let arr = displayWidgetsRoot.availablePresets.filter(p => p.name !== sanitizeName && p.id !== presetObj.id);
+        let arr = displayWidgetsRoot.availablePresets.filter(p => p.id !== presetObj.id);
         arr.push(presetObj);
         displayWidgetsRoot.availablePresets = arr;
     }
@@ -519,9 +609,7 @@ GuideTab {
     }
 
     function openRedactor(mon) {
-        let dir = (typeof Caching !== "undefined" && Caching.serpantinumDir) ? Caching.serpantinumDir : "";
-        let scriptPath = dir ? (dir + "/scripts/redactor.sh") : "redactor.sh";
-        Quickshell.execDetached(["bash", scriptPath, mon || ""]);
+        WidgetSync.openRedactor(mon || "", "");
         if (rootObj && typeof rootObj.closePopup === "function") {
             rootObj.closePopup();
         } else {

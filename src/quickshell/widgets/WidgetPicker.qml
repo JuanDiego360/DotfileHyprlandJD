@@ -13,6 +13,7 @@ Item {
     default property alias actions: actionsRow.data
 
     property int currentIndex: -1
+    property bool restoreLastSection: true
 
     readonly property bool panelOpen: (root.currentIndex >= 0 && root.currentIndex < root.sections.length)
     property Item glassBackdropItem: pickerSurface.backdrop
@@ -171,11 +172,13 @@ Item {
     onSectionsChanged: if (root.currentIndex >= root.sections.length) root.currentIndex = -1
 
     onCurrentIndexChanged: {
+        if (root.panelOpen) tileGrid.tilesLoaded = true;
         let sec = root.sections[root.currentIndex];
         if (sec) WidgetPickerState.lastSectionId = sec.id;
     }
 
     Component.onCompleted: {
+        if (!root.restoreLastSection) return;
         let idx = root.sections.findIndex(sec => sec.id === WidgetPickerState.lastSectionId);
         if (idx >= 0) root.currentIndex = idx;
     }
@@ -315,6 +318,7 @@ Item {
 
                 GridLayout {
                     id: tileGrid
+                    property bool tilesLoaded: false
                     anchors.top: parent.top
                     anchors.topMargin: root.panelPadding
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -323,7 +327,7 @@ Item {
                     columnSpacing: root.tileSpacing
 
                     Repeater {
-                        model: root.allItems
+                        model: (tileGrid.tilesLoaded || root.panelOpen || drawer.visible) ? root.allItems : []
 
                         Item {
                             id: tile

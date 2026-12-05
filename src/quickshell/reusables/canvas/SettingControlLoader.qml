@@ -21,6 +21,16 @@ Loader {
 
     readonly property string controlType: (setting && setting.type) ? String(setting.type) : "button"
 
+    function toList(v) {
+        if (!v || typeof v === "string") return [];
+        if (Array.isArray(v)) return v;
+        let n = Number(v.length);
+        if (!(n > 0)) return [];
+        let out = [];
+        for (let i = 0; i < n; i++) out.push(v[i]);
+        return out;
+    }
+
     function readValue() {
         let s = loader.setting;
         if (!s || !s.property) return undefined;
@@ -38,11 +48,10 @@ Loader {
         if (loader.targetItem) {
             try {
                 if (loader.targetItem[prop] !== undefined) loader.targetItem[prop] = val;
-                if (Array.isArray(s.mirrorProperties)) {
-                    for (let i = 0; i < s.mirrorProperties.length; i++) {
-                        let mp = s.mirrorProperties[i];
-                        if (loader.targetItem[mp] !== undefined) loader.targetItem[mp] = val;
-                    }
+                let mirrors = loader.toList(s.mirrorProperties);
+                for (let i = 0; i < mirrors.length; i++) {
+                    let mp = mirrors[i];
+                    if (loader.targetItem[mp] !== undefined) loader.targetItem[mp] = val;
                 }
             } catch (e) {}
         }
@@ -158,7 +167,7 @@ Loader {
         id: segmentedEditor
         Item {
             id: segRoot
-            readonly property var entries: (loader.setting && Array.isArray(loader.setting.options)) ? loader.setting.options : []
+            readonly property var entries: loader.setting ? loader.toList(loader.setting.options) : []
             implicitWidth: segSwitch.implicitWidth
             implicitHeight: segSwitch.implicitHeight
 
@@ -274,7 +283,7 @@ Loader {
         id: dropdownEditor
         Item {
             id: ddRoot
-            readonly property var entries: (loader.setting && Array.isArray(loader.setting.options)) ? loader.setting.options : []
+            readonly property var entries: loader.setting ? loader.toList(loader.setting.options) : []
             readonly property string suffix: (loader.setting && loader.setting.suffix) ? loader.setting.suffix : ""
             readonly property bool matchNearest: !!(loader.setting && loader.setting.matchNearest)
 
@@ -390,29 +399,13 @@ Loader {
             implicitHeight: Scaler.s((loader.setting && loader.setting.height) ? loader.setting.height : 34)
 
             function loadFonts() {
-                let seen = new Set();
-                let names = [];
-                let add = function(name) {
-                    let key = name.toLowerCase().trim();
-                    if (key === "" || seen.has(key)) return;
-                    for (let i = 0; i < fontRoot.blockedPatterns.length; i++) {
-                        if (key.indexOf(fontRoot.blockedPatterns[i]) !== -1) return;
-                    }
-                    seen.add(key);
-                    names.push(name);
-                };
-                let bundled = ThemeBackend.bundledNames || [];
-                for (let i = 0; i < bundled.length; i++) add(bundled[i]);
-                let rest = [];
-                let raw = Qt.fontFamilies();
-                for (let i = 0; i < raw.length; i++) {
-                    if (!seen.has(raw[i].toLowerCase().trim())) rest.push(raw[i]);
-                }
-                rest.sort(function(a, b) { return a.localeCompare(b); });
-                for (let i = 0; i < rest.length; i++) add(rest[i]);
+                let base = CanvasGeometry.systemFontFamilies(() => Qt.fontFamilies(), ThemeBackend.bundledNames || [], fontRoot.blockedPatterns);
                 let cur = loader.readValue();
-                if (cur) add(String(cur));
-                fontRoot.fontNames = names;
+                if (cur && base.indexOf(String(cur)) === -1) {
+                    fontRoot.fontNames = base.concat([String(cur)]);
+                } else {
+                    fontRoot.fontNames = base;
+                }
             }
 
             function syncFromTarget() {

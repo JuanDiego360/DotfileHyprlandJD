@@ -287,6 +287,34 @@ ShellOverlayWindow {
     property var widgetCache: ({})
     property var componentCache: ({})
 
+    function evictWidgetCache() {
+        if (masterWindow.isVisible || masterWindow.isClosing || masterWindow.currentActive !== "hidden" || masterWindow.targetActive !== "hidden") {
+            return;
+        }
+        let keys = Object.keys(masterWindow.widgetCache);
+        if (keys.length === 0) return;
+        if (widgetStack.depth > 0) {
+            widgetStack.clear(StackView.Immediate);
+        }
+        let cache = masterWindow.widgetCache;
+        masterWindow.widgetCache = ({});
+        for (let i = 0; i < keys.length; i++) {
+            let it = cache[keys[i]];
+            if (it) {
+                it.visible = false;
+                it.destroy();
+            }
+        }
+        Qt.callLater(gc);
+    }
+
+    Timer {
+        id: evictCacheTimer
+        interval: 45000
+        repeat: false
+        onTriggered: masterWindow.evictWidgetCache()
+    }
+
     function ensureWidgetItem(name, t) {
         let cached = widgetCache[name];
         if (cached) return { item: cached, error: false };
@@ -406,6 +434,13 @@ ShellOverlayWindow {
         if (!result) return null;
 
         let scale = masterWindow.globalUiScale || 1.0;
+
+        if (result.id === "wallpaper" && Wallpaper.pickerStyle !== "classic") {
+            let barSpace = effHidden ? 0 : SurfaceRegistry.barThickness;
+            let topSpace = bp === "top" ? barSpace : 0;
+            let bottomSpace = bp === "bottom" ? barSpace : 0;
+            return Object.assign({}, result, { ry: topSpace, h: scrH - topSpace - bottomSpace });
+        }
 
         if (effHidden && result.barRelative) {
             let offsetAdjustment = Math.round(46 * scale);
@@ -630,6 +665,7 @@ ShellOverlayWindow {
                         if (it) it.visible = false;
                     }
                     reportWidgetState();
+                    evictCacheTimer.restart();
                 };
 
                 if (activeItem && typeof activeItem.startExit === "function") {
@@ -641,6 +677,7 @@ ShellOverlayWindow {
                 }
             }
         } else {
+            evictCacheTimer.stop();
             masterWindow.isClosing = false;
             let targetScreen = Compositor.resolveTargetScreen(masterWindow.preferredScreen);
             if (targetScreen && masterWindow.screen !== targetScreen) {
@@ -752,6 +789,7 @@ ShellOverlayWindow {
                     if (it) it.visible = false;
                 }
                 reportWidgetState();
+                evictCacheTimer.restart();
             }
         }
     }
