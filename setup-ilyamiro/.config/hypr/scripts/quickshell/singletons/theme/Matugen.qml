@@ -8,6 +8,7 @@ Item {
     id: root
 
     readonly property bool isRunning: matugenProcess.running
+    property bool suppressAutoGenerate: false
     property string lastWallpaper: ""
     property string matugenBaseDir: {
         let dir = "";
@@ -16,12 +17,12 @@ Item {
         } else if (typeof Caching !== "undefined" && Caching.serpantinumDir) {
             dir = Caching.serpantinumDir + "/src/assets/matugen";
         } else {
-            dir = Quickshell.env("HOME") + "/.local/share/serpantinum/src/assets/matugen";
+            dir = Caching.dataDir + "/current/src/assets/matugen";
         }
         return dir;
     }
     property string configPath: matugenBaseDir + "/config.toml"
-    readonly property string stateDir: (typeof Caching !== "undefined" && Caching.stateDir) ? Caching.stateDir : (Quickshell.env("HOME") + "/.local/state/serpantinum")
+    readonly property string stateDir: Caching.stateDir
     readonly property string palettePath: stateDir + "/matugen/palette.json"
 
     property var _pendingRequest: null
@@ -63,7 +64,7 @@ Item {
     }
 
     function isMatugenTheme() {
-        let themeConfig = Config.getSetting("theme", { "matugen": true, "activePreset": "Matugen" });
+        let themeConfig = Config.peekSetting("theme", { "matugen": true, "activePreset": "Matugen" });
 
         if (themeConfig.matugen !== undefined) {
             return themeConfig.matugen === true;
@@ -183,6 +184,9 @@ Item {
     }
 
     function generate(imagePath, mode, schemeType) {
+        if (root.suppressAutoGenerate) {
+            return false;
+        }
         if (!imagePath || imagePath.trim() === "") {
             return false;
         }
@@ -194,7 +198,7 @@ Item {
         if (/\.(mp4|mkv|mov|webm)$/i.test(cleanPath)) {
             cleanPath = Caching.getCacheDir("wallpaper") + "/current_wallpaper.png";
         }
-        let themeConfig = Config.getSetting("theme", {});
+        let themeConfig = Config.peekSetting("theme", {});
         let selectedMode = mode || themeConfig.mode || "dark";
         let selectedType = schemeType || themeConfig.schemeType || "scheme-tonal-spot";
 

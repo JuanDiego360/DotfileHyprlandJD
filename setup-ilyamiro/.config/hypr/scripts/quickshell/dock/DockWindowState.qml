@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
-import Quickshell.Io
 import "../"
 
 PanelWindow {
@@ -20,7 +19,6 @@ PanelWindow {
 
     Connections {
         target: (typeof Config !== "undefined") ? Config : null
-        function onSettingsLoaded() { dockWindow.configRevision++; }
         function onDataReadyChanged() { dockWindow.configRevision++; }
         function onRawSettingsChanged() { dockWindow.configRevision++; }
     }
@@ -49,6 +47,7 @@ PanelWindow {
         "maxElements": 7,
         "hoverScale": 120,
         "cascadeScale": false,
+        "iconsOnly": false,
         "focusRunning": true,
         "showRunningIndicators": true,
         "showRunningApps": false,
@@ -65,28 +64,6 @@ PanelWindow {
         }
         return defaultDockSettings;
     }
-
-    property var defaultLauncherSettings: ({
-        "position": "top",
-        "width": 600,
-        "itemCount": 6,
-        "terminalCommand": "wezterm start -- bash -c",
-        "smartRanking": true
-    })
-
-    property var rawLauncherSettings: {
-        let dummy = configRevision;
-        if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.launcher) {
-            return Config.rawSettings.launcher;
-        }
-        if (typeof Config !== "undefined" && typeof Config.getSetting === "function") {
-            return Config.getSetting("launcher", defaultLauncherSettings);
-        }
-        return defaultLauncherSettings;
-    }
-
-    property real launcherCustomWidth: (rawLauncherSettings && rawLauncherSettings.width !== undefined && !isNaN(rawLauncherSettings.width) && rawLauncherSettings.width > 0) ? rawLauncherSettings.width : 600
-    property int launcherCustomItemCount: (rawLauncherSettings && rawLauncherSettings.itemCount !== undefined && !isNaN(rawLauncherSettings.itemCount) && rawLauncherSettings.itemCount > 0) ? rawLauncherSettings.itemCount : 6
 
     property bool dockEnabled: rawDockSettings.enabled !== undefined ? rawDockSettings.enabled : true
     property string dockPosition: rawDockSettings.position !== undefined ? rawDockSettings.position : "bottom"
@@ -133,126 +110,53 @@ PanelWindow {
         return Boolean(val);
     }
 
-    property bool isNiri: false
-    property bool isSway: false
-    property bool isHyprland: false
-    readonly property bool isMango: MangoState.isMango
-    readonly property string myOutput: (dockWindow.screen && dockWindow.screen.name) ? dockWindow.screen.name : ""
-    readonly property int niriActiveIndex: NiriState.activeIndexFor(myOutput)
-    readonly property var niriOccupiedMap: NiriState.occupiedMap
-    readonly property int mangoActiveIndex: MangoState.activeIndexFor(myOutput)
-    readonly property var mangoOccupiedMap: MangoState.occupiedByOutput
-    property int swayActiveIndex: 0
-    property var swayOccupiedMap: ({})
+    readonly property string myOutput: (dockWindow.modelData && dockWindow.modelData.name) ? dockWindow.modelData.name : ""
 
     property int activeIndex: {
-        let idx = -1;
-        if (isNiri) {
-            idx = niriActiveIndex;
-        } else if (isSway) {
-            idx = swayActiveIndex;
-        } else if (isMango) {
-            idx = mangoActiveIndex;
-        } else if (isHyprland || typeof Hyprland !== "undefined") {
-            const fw = (typeof Hyprland !== "undefined") ? Hyprland.focusedWorkspace : null;
-            if (!fw) return -1;
-            idx = fw.id - 1;
+        let rev = Compositor.workspacesRevision;
+        if (rev < 0) return -1;
+        return Compositor.activeWorkspaceIndexFor(myOutput);
+    }
+
+    readonly property var hyprMonitor: (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values) ? (Hyprland.monitors.values.find(m => m.name === myOutput) ?? null) : null
+    property string hyprSpecialName: ""
+
+    function _syncHyprSpecial() {
+        const sp = (hyprMonitor && hyprMonitor.lastIpcObject) ? hyprMonitor.lastIpcObject.specialWorkspace : null;
+        dockWindow.hyprSpecialName = (sp && sp.name) ? sp.name : "";
+    }
+
+    readonly property var hyprSpecialWorkspace: (hyprSpecialName !== "" && typeof Hyprland !== "undefined" && Hyprland.workspaces && Hyprland.workspaces.values) ? (Hyprland.workspaces.values.find(w => w.name === hyprSpecialName) ?? null) : null
+
+    onHyprMonitorChanged: _syncHyprSpecial()
+
+    Connections {
+        target: dockWindow.hyprMonitor
+        function onLastIpcObjectChanged() { dockWindow._syncHyprSpecial(); }
+    }
+
+    Connections {
+        target: (typeof Hyprland !== "undefined") ? Hyprland : null
+        function onRawEvent(event) {
+            if (event.name !== "activespecial") return;
+            const data = event.data || "";
+            const sep = data.lastIndexOf(",");
+            if (sep < 0 || data.substring(sep + 1) !== dockWindow.myOutput) return;
+            dockWindow.hyprSpecialName = data.substring(0, sep);
         }
-        return idx >= 0 ? idx : -1;
     }
 
     readonly property bool isWorkspaceBusy: {
-        if (isNiri) {
-            return !!niriOccupiedMap[activeIndex];
+        let rev = Compositor.workspacesRevision;
+        if (rev < 0) return false;
+        if (hyprSpecialWorkspace && hyprSpecialWorkspace.toplevels && hyprSpecialWorkspace.toplevels.values.length > 0) {
+            return true;
         }
-        if (isSway) {
-            return !!swayOccupiedMap[activeIndex];
-        }
-        if (isMango) {
-            return !!(mangoOccupiedMap && MangoState.isOccupied(myOutput, activeIndex));
-        }
-        if (typeof Hyprland !== "undefined") {
-            let ws = null;
-            if (dockWindow.screen && Hyprland.monitors && Hyprland.monitors.values) {
-                let mon = Hyprland.monitors.values.find(m => m.name === dockWindow.screen.name);
-                if (mon && mon.activeWorkspace) {
-                    ws = mon.activeWorkspace;
-                }
-            }
-            if (!ws && Hyprland.focusedWorkspace) {
-                ws = Hyprland.focusedWorkspace;
-            }
-            if (!ws && activeIndex >= 0 && Hyprland.workspaces && Hyprland.workspaces.values) {
-                ws = Hyprland.workspaces.values.find(w => w.id === activeIndex + 1) ?? null;
-            }
-            if (ws) {
-                if (ws.toplevels && ws.toplevels.values) {
-                    return ws.toplevels.values.length > 0;
-                }
-                if (ws.windows !== undefined) {
-                    return ws.windows > 0;
-                }
-            }
-        }
-        return false;
+        return Compositor.isWorkspaceOccupied(myOutput, activeIndex);
     }
 
     property bool autohide: rawDockSettings.autohide !== undefined ? rawDockSettings.autohide : false
     readonly property bool effectiveAutohide: smartAutohide ? isWorkspaceBusy : autohide
-
-
-    property alias swayPoller: swayPoller
-
-    Process {
-        id: swayPoller
-        running: false
-        command: [
-            "bash",
-            "-c",
-            "swaymsg -t get_workspaces -r 2>/dev/null || echo '[]'"
-        ]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    let wsList = JSON.parse(this.text) || [];
-                    let occ = {};
-                    let activeIdx = 0;
-                    for (let i = 0; i < wsList.length; i++) {
-                        let w = wsList[i];
-                        let num = (w.num !== undefined && w.num > 0) ? w.num : parseInt(w.name);
-                        let idx = (!isNaN(num) && num > 0) ? num - 1 : i;
-                        if (w.focused) {
-                            activeIdx = idx;
-                        }
-                        occ[idx] = true;
-                    }
-                    dockWindow.swayActiveIndex = activeIdx;
-                    dockWindow.swayOccupiedMap = occ;
-                } catch (e) {}
-
-                swayWaiter.running = false;
-                if (dockWindow.isSway) {
-                    swayWaiter.running = true;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: swayWaiter
-        running: false
-        command: [
-            "bash",
-            "-c",
-            "swaymsg -t subscribe -m '[\"workspace\", \"window\"]' 2>/dev/null | grep -m 1 -E '\"change\"'"
-        ]
-        onExited: {
-            swayPoller.running = false;
-            if (dockWindow.isSway) {
-                swayPoller.running = true;
-            }
-        }
-    }
 
     property real dockHoverScaleMultiplier: {
         let val = undefined;
@@ -273,6 +177,16 @@ PanelWindow {
         } else if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings["dock.cascadeScale"] !== undefined) {
             val = Config.rawSettings["dock.cascadeScale"];
         }
+        if (val === undefined || val === null) return false;
+        if (typeof val === "boolean") return val;
+        if (typeof val === "string") return val.toLowerCase() === "true" || val === "1";
+        return Boolean(val);
+    }
+
+    property bool dockIconsOnly: {
+        let val = undefined;
+        if (rawDockSettings && rawDockSettings.iconsOnly !== undefined) val = rawDockSettings.iconsOnly;
+        else if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings["dock.iconsOnly"] !== undefined) val = Config.rawSettings["dock.iconsOnly"];
         if (val === undefined || val === null) return false;
         if (typeof val === "boolean") return val;
         if (typeof val === "string") return val.toLowerCase() === "true" || val === "1";
@@ -367,52 +281,20 @@ PanelWindow {
 
     property var rawBarSettings: {
         let dummy = configRevision;
-        return (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar) ? Config.rawSettings.bar : ({});
+        return SurfaceRegistry.barSettings;
     }
 
-    property string barPosition: (rawBarSettings && rawBarSettings.position !== undefined) ? rawBarSettings.position : "top"
-    property bool barAutohide: (rawBarSettings && rawBarSettings.autohide !== undefined) ? Boolean(rawBarSettings.autohide) : false
-    property real barHeight: (rawBarSettings && rawBarSettings.height !== undefined) ? s(rawBarSettings.height) : s(40)
+    property string barPosition: SurfaceRegistry.barPosition
+    property bool barAutohide: SurfaceRegistry.barAutohide
+    property real barHeight: s(SurfaceRegistry.barRawHeight)
+    property string barStyle: SurfaceRegistry.barStyle
+    readonly property bool isBarSolid: SurfaceRegistry.isSolidBar || SurfaceRegistry.isFillBar
 
-    property string barStyle: {
-        let dummy = configRevision;
-        if (typeof Config === "undefined" || !Config.rawSettings || !Config.rawSettings.bar) return "modular";
-        let s = Config.rawSettings.bar.style;
-        if (typeof s === "string") return s;
-        if (s && typeof s === "object") {
-            if (s.fill || s.mode === "fill") return "fill";
-            if (s.solid || s.mode === "solid") return "solid";
-        }
-        return "modular";
-    }
-    readonly property bool isBarSolid: barStyle === "solid" || barStyle === "fill"
+    readonly property bool isFullscreenActive: Compositor.isFullscreenOn(dockWindow.modelData) || Boolean(hyprSpecialWorkspace && hyprSpecialWorkspace.hasFullscreen)
 
-    readonly property bool isOsdFullscreen: (typeof OsdController !== "undefined") ? Boolean(OsdController.isFullscreen) : false
-    readonly property bool isToplevelFullscreen: {
-        try {
-            if (typeof ToplevelManager !== "undefined" && ToplevelManager.activeToplevel && ToplevelManager.activeToplevel.fullscreen) {
-                let atl = ToplevelManager.activeToplevel;
-                if (atl.screens && atl.screens.length > 0) {
-                    return atl.screens.indexOf(dockWindow.screen) !== -1;
-                }
-                return true;
-            }
-        } catch (e) {}
-        return false;
-    }
-    readonly property bool isHyprlandFullscreen: {
-        try {
-            if (typeof Hyprland !== "undefined" && Hyprland.focusedWorkspace) {
-                return Boolean(Hyprland.focusedWorkspace.hasFullscreen || (Hyprland.activeToplevel && Hyprland.activeToplevel.fullscreen));
-            }
-        } catch (e) {}
-        return false;
-    }
-    readonly property bool isFullscreenActive: isOsdFullscreen || isToplevelFullscreen || isHyprlandFullscreen
-
-    readonly property bool isBarEffectivelyHidden: barAutohide || isFullscreenActive
+    readonly property bool isBarEffectivelyHidden: barAutohide || isFullscreenActive || !SurfaceRegistry.isBarEnabledOnScreen(dockWindow.modelData)
     readonly property bool sameSideAsBar: (dockPosition === barPosition) && !isBarEffectivelyHidden
-    readonly property real barMarginOffset: (!isBarSolid && !barAutohide) ? s(4) : 0
+    readonly property real barMarginOffset: (barStyle !== "fill" && !barAutohide) ? s(4) : 0
     readonly property real barOffset: sameSideAsBar ? (barHeight + barMarginOffset) : 0
 
     readonly property bool isVertical: dockPosition === "left" || dockPosition === "right"

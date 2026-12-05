@@ -10,6 +10,7 @@ DockWindowState {
 
     property var runningInfoMap: ({})
     property int runningInfoRevision: 0
+    property int dockAppsRevision: 0
 
     function _recomputeRunningInfo() {
         let groups = (typeof WindowTracker !== "undefined" && WindowTracker.groups) ? WindowTracker.groups : {};
@@ -301,10 +302,12 @@ DockWindowState {
                 icon: app.icon || ""
             });
         }
+        dockWindow.dockAppsRevision++;
         dockWindow._syncRunningApps();
     }
 
     function saveApps() {
+        dockWindow.dockAppsRevision++;
         let arr = [];
         for (let i = 0; i < dockAppsModel.count; i++) {
             let item = dockAppsModel.get(i);
@@ -431,17 +434,17 @@ DockWindowState {
                 entry = AppMatcher.entry(desktopId);
             }
             if (entry) {
-                entry.execute();
+                AppMatcher.launch(entry);
                 return;
             }
         }
         let cleanId = String(desktopId).replace(/\.desktop$/, "");
         if (cleanId === "org.kde.dolphin" || cleanId === "dolphin") {
-            Quickshell.execDetached(["dolphin"]);
+            AppMatcher.execDetached(["dolphin"]);
         } else if (cleanId === "org.wezfurlong.wezterm" || cleanId === "wezterm") {
-            Quickshell.execDetached(["wezterm"]);
+            AppMatcher.execDetached(["wezterm"]);
         } else {
-            Quickshell.execDetached(["gtk-launch", desktopId]);
+            AppMatcher.execDetached(["gtk-launch", desktopId]);
         }
     }
 

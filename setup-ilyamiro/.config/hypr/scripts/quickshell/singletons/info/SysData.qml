@@ -1,11 +1,12 @@
 pragma Singleton
 import QtQuick
+import QtQml
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import "../../"
 
-Item {
+RefCountedService {
     id: root
 
     property int cpu: 0
@@ -20,23 +21,116 @@ Item {
     property real diskGb: 0.0
     property real diskTotalGb: 0.0
 
-    property int subscribers: 0
+    readonly property int historySize: 64
+    property var historyUsers: ({})
+
+    readonly property bool isDesktop: UPower.displayDevice.ready ? !UPower.displayDevice.isLaptopBattery : SystemInfo.isDesktop
+    readonly property int batteryCapacity: UPower.displayDevice.ready ? Math.round(UPower.displayDevice.percentage * 100) : 0
+    readonly property bool isCharging: UPower.displayDevice.ready && (UPower.displayDevice.state === UPowerDeviceState.Charging || UPower.displayDevice.state === UPowerDeviceState.FullyCharged)
+    readonly property string batteryStatus: {
+        if (!UPower.displayDevice.ready) return "Unknown";
+        switch (UPower.displayDevice.state) {
+            case UPowerDeviceState.FullyCharged: return "Fully Charged";
+            case UPowerDeviceState.Charging: return "Charging";
+            case UPowerDeviceState.Discharging: return "Discharging";
+            default: return "Unknown";
+        }
+    }
+    readonly property string batteryIcon: isCharging ? "󰂄" : (batteryCapacity > 20 ? "󰁹" : "󰂃")
     readonly property bool onBattery: UPower.displayDevice.ready && UPower.displayDevice.state === UPowerDeviceState.Discharging
 
-    function subscribe() {
-        subscribers++;
-        if (subscribers === 1) {
-            streamProc.running = true;
-            root.resetNet();
-            netTimer.restart();
+    property bool _restartingStream: false
+
+    onActivated: {
+        root.resetNet();
+        netTimer.restart();
+    }
+
+    onDeactivated: {
+        netTimer.stop();
+    }
+
+    function pushHistory(list, value) {
+        let next = list.length >= root.historySize ? list.slice(1) : list.slice();
+        next.push(isNaN(value) ? 0 : Number(value));
+        return next;
+    }
+
+    function historyFor(interval) {
+        for (let i = 0; i < historyTracks.count; i++) {
+            let track = historyTracks.objectAt(i);
+            if (track && track.interval === interval) return track;
+        }
+        return null;
+    }
+
+    function acquireHistory(interval) {
+        let users = root.historyUsers[interval] || 0;
+        if (users === 0) {
+            let exists = false;
+            for (let i = 0; i < historyModel.count; i++) {
+                if (historyModel.get(i).interval === interval) exists = true;
+            }
+            if (!exists) historyModel.append({ interval: interval });
+        }
+        root.historyUsers[interval] = users + 1;
+    }
+
+    function releaseHistory(interval) {
+        root.historyUsers[interval] = Math.max(0, (root.historyUsers[interval] || 0) - 1);
+        if (root.historyUsers[interval] === 0) historyPruneTimer.restart();
+    }
+
+    ListModel {
+        id: historyModel
+    }
+
+    Timer {
+        id: historyPruneTimer
+        interval: 3000
+        onTriggered: {
+            for (let i = historyModel.count - 1; i >= 0; i--) {
+                let interval = historyModel.get(i).interval;
+                if (!root.historyUsers[interval]) {
+                    delete root.historyUsers[interval];
+                    historyModel.remove(i);
+                }
+            }
         }
     }
 
-    function unsubscribe() {
-        subscribers = Math.max(0, subscribers - 1);
-        if (subscribers === 0) {
-            streamProc.running = false;
-            netTimer.stop();
+    Instantiator {
+        id: historyTracks
+        model: historyModel
+
+        delegate: QtObject {
+            id: track
+            required property int interval
+            property var cpu: []
+            property var ramPercent: []
+            property var ramGb: []
+            property var temp: []
+
+            function pushLine(line) {
+                let text = line ? line.trim() : "";
+                if (!text) return;
+                let p = text.split("|");
+                if (p.length >= 4) {
+                    track.cpu = root.pushHistory(track.cpu, parseInt(p[0]) || 0);
+                    track.ramPercent = root.pushHistory(track.ramPercent, parseInt(p[1]) || 0);
+                    track.ramGb = root.pushHistory(track.ramGb, parseFloat(p[2]) || 0.0);
+                    track.temp = root.pushHistory(track.temp, parseInt(p[3]) || 0);
+                }
+            }
+
+            property Process proc: Process {
+                running: true
+                command: ["bash", root.qsWatchersDir + "/sys_fetcher.sh", "--stream", String(Math.max(1, track.interval))]
+                environment: ({ QS_RUN_SYSDATA: root.stateDir })
+                stdout: SplitParser {
+                    onRead: data => track.pushLine(data)
+                }
+            }
         }
     }
 
@@ -127,23 +221,22 @@ Item {
         onTriggered: root.sampleNet()
     }
 
-    // Samples are rewritten every tick, so they live on tmpfs rather than in ~/.cache.
     readonly property string stateDir: Caching.getRunDir("sysdata")
+    readonly property string qsWatchersDir: (Caching.qsDir ? Caching.qsDir : (Caching.home + "/.config/hypr/scripts/quickshell")) + "/watchers"
 
-    // One long-running fetcher while anything is subscribed, printing a line per tick.
     property int streamInterval: root.onBattery ? 4 : 2
     onStreamIntervalChanged: {
-        if (streamProc.running) {
-            streamProc.running = false;
-            streamProc.running = true;
+        if (root.active) {
+            root._restartingStream = true;
+            Qt.callLater(function() {
+                root._restartingStream = false;
+            });
         }
     }
 
-    readonly property string qsWatchersDir: (Caching.qsDir ? Caching.qsDir : (Caching.home + "/.config/hypr/scripts/quickshell")) + "/watchers"
-
     Process {
         id: streamProc
-        running: false
+        running: root.active && !root._restartingStream
         command: ["bash", root.qsWatchersDir + "/sys_fetcher.sh", "--stream", String(root.streamInterval)]
         environment: ({ QS_RUN_SYSDATA: root.stateDir })
         stdout: SplitParser {

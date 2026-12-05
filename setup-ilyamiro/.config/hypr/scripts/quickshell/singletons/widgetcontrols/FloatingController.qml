@@ -7,66 +7,74 @@ import "../../"
 Item {
     id: controller
 
-    signal setIndexRequested(var screen, string index)
-    signal toggleRequested(var screen, string index)
-    signal showSystemUsageRequested(var screen)
-    signal showNotesRequested(var screen)
-    signal openRequested(var screen)
-    signal closeRequested(var screen)
+    property var instances: []
 
-    property bool closedAny: false
+    function registerInstance(panel) {
+        if (!panel) return;
+        let list = controller.instances.slice();
+        if (list.indexOf(panel) === -1) {
+            list.push(panel);
+            controller.instances = list;
+        }
+    }
+
+    function unregisterInstance(panel) {
+        if (!panel) return;
+        let list = controller.instances.filter(p => p && p !== panel);
+        controller.instances = list;
+    }
 
     function targetScreen(screen) {
-        if (screen) return screen;
-        try {
-            if (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor) {
-                let monName = Hyprland.focusedMonitor.name;
-                let screens = Quickshell.screens || [];
-                let len = screens.length !== undefined ? screens.length : (screens.count !== undefined ? screens.count : 0);
-                for (let i = 0; i < len; i++) {
-                    let s = screens[i] !== undefined ? screens[i] : screens.get(i);
-                    if (s && s.name === monName) return s;
-                }
-            }
-        } catch (e) {}
-        if (Quickshell.cursorScreen) return Quickshell.cursorScreen;
-        let screens = Quickshell.screens || [];
-        return (screens[0] !== undefined ? screens[0] : (screens.get ? screens.get(0) : null));
+        return Compositor.resolveTargetScreen(screen);
+    }
+
+    function instanceFor(screen) {
+        let target = targetScreen(screen);
+        if (!target) return null;
+        for (let i = 0; i < controller.instances.length; i++) {
+            let panel = controller.instances[i];
+            if (panel && panel.matchesScreen(target)) return panel;
+        }
+        return null;
     }
 
     function setIndex(index, screen) {
-        let target = targetScreen(screen);
-        if (target) controller.setIndexRequested(target, index);
+        let panel = instanceFor(screen);
+        if (panel) panel.setIndex(index);
+    }
+
+    function showTab(id, screen) {
+        let panel = instanceFor(screen);
+        if (panel) panel.showTab(id, 0);
     }
 
     function showSystemUsage(screen) {
-        let target = targetScreen(screen);
-        if (target) controller.showSystemUsageRequested(target);
+        showTab("system", screen);
     }
 
     function showNotes(screen) {
-        let target = targetScreen(screen);
-        if (target) controller.showNotesRequested(target);
+        showTab("notes", screen);
     }
 
     function open(screen) {
-        let target = targetScreen(screen);
-        if (target) controller.openRequested(target);
+        let panel = instanceFor(screen);
+        if (panel) panel.openPanel();
     }
 
     function close(screen) {
-        controller.closedAny = false;
-        controller.closeRequested(screen || null);
-        return controller.closedAny;
+        let closedAny = false;
+        for (let i = 0; i < controller.instances.length; i++) {
+            let panel = controller.instances[i];
+            if (!panel) continue;
+            if (!screen || panel.matchesScreen(screen)) {
+                if (panel.closePanel()) closedAny = true;
+            }
+        }
+        return closedAny;
     }
 
-    function toggle(indexOrScreen, maybeScreen) {
-        if (indexOrScreen === undefined || indexOrScreen === null || (typeof indexOrScreen === "object" && !maybeScreen)) {
-            if (!controller.close(null)) controller.open(indexOrScreen || null);
-        } else {
-            let target = targetScreen(maybeScreen);
-            if (target) controller.toggleRequested(target, String(indexOrScreen));
-        }
+    function toggle(screen) {
+        if (!controller.close(null)) controller.open(screen);
     }
 
     IpcHandler {
@@ -74,14 +82,6 @@ Item {
 
         function setIndex(index: string) {
             controller.setIndex(index, null);
-        }
-
-        function toggle(index: string) {
-            if (index !== undefined && index !== null && index !== "") {
-                controller.toggle(index, null);
-            } else {
-                controller.toggle(null);
-            }
         }
 
         function showSystemUsage() {
@@ -100,8 +100,12 @@ Item {
             controller.close(null);
         }
 
+        function toggle() {
+            controller.toggle(null);
+        }
+
         function forceReload() {
-            Quickshell.reload(true)
+            ShellRouter.reload();
         }
     }
 }

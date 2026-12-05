@@ -51,9 +51,20 @@ Item {
     property color yellow: "#f9e2af"
     property color maroon: "#eba0ac"
     property color teal: "#94e2d5"
+    readonly property var accentNames: ["mauve", "blue", "sapphire", "teal", "green", "yellow", "peach", "red", "maroon", "pink"]
 
-    property string configPath: Quickshell.env("QS_COLORS_JSON") ?? "~/.local/state/serpantinum/qs_colors.json"
-    property string matugenConfigPath: (typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : ((Quickshell.env("HOME") ?? "") + "/.local/state/serpantinum")) + "/qs_matugen_colors.json"
+    function isAccentValue(value) {
+        let v = String(value || "");
+        return accentNames.indexOf(v) !== -1 || /^#[0-9a-fA-F]{6}$/.test(v);
+    }
+
+    function accentColor(value) {
+        let v = String(value || "");
+        return v.charAt(0) === "#" ? v : root[v];
+    }
+
+    property string configPath: Quickshell.env("QS_COLORS_JSON") || (Caching.stateDir + "/qs_colors.json")
+    property string matugenConfigPath: Caching.stateDir + "/qs_matugen_colors.json"
 
     property bool _readInProgress: false
     property var matugenColors: null
@@ -81,19 +92,7 @@ Item {
     }
 
     function isMatugenTheme() {
-        if (typeof Matugen !== "undefined" && typeof Matugen.isMatugenTheme === "function") {
-            return Matugen.isMatugenTheme();
-        }
-        let themeConfig = Config.getSetting("theme", { "matugen": true, "activePreset": "Matugen" });
-        if (themeConfig.matugen !== undefined) {
-            return themeConfig.matugen === true;
-        }
-        return themeConfig.theme === "matugen"
-            || themeConfig.name === "matugen"
-            || themeConfig.currentTheme === "matugen"
-            || themeConfig.current === "matugen"
-            || themeConfig.activePreset === "Matugen"
-            || themeConfig.activePreset === undefined;
+        return Matugen.isMatugenTheme();
     }
 
     function updateActiveFontLoader() {
@@ -124,8 +123,8 @@ Item {
 
         command: {
             let sys = Caching.serpantinumDir ? (Caching.serpantinumDir + "/assets/fonts") : "";
-            let usr = Caching.stateDir ? (Caching.stateDir + "/fonts") : (Caching.home + "/.local/state/serpantinum/fonts");
-            let cacheFile = Caching.stateDir ? (Caching.stateDir + "/fonts_cache.txt") : (Caching.home + "/.local/state/serpantinum/fonts_cache.txt");
+            let usr = Caching.stateDir + "/fonts";
+            let cacheFile = Caching.stateDir + "/fonts_cache.txt";
             let force = forceRescan ? "true" : "false";
 
             let cmd = "CACHE=\"" + cacheFile + "\"; ";
@@ -246,7 +245,7 @@ Item {
     }
 
     function syncElementOpacity() {
-        const themeConfig = Config.getSetting("theme", {});
+        const themeConfig = Config.peekSetting("theme", {});
         const pct = themeConfig.elementOpacity !== undefined ? Number(themeConfig.elementOpacity) : 100;
         root.blurBackground = themeConfig.blurBackground !== undefined ? Boolean(themeConfig.blurBackground) : false;
         root.blurStyle = themeConfig.blurStyle === "liquid" ? "liquid" : "blur";
@@ -254,7 +253,7 @@ Item {
     }
 
     function updateColors() {
-        let themeConfig = Config.getSetting("theme", {});
+        let themeConfig = Config.peekSetting("theme", {});
 
         if (themeConfig.fontFamily !== undefined) {
             root.fontFamily = themeConfig.fontFamily;
@@ -268,7 +267,7 @@ Item {
 
         if (root.isMatugenTheme()) {
             root.applyMatugenColors();
-            let wp = themeConfig.wallpaper || Config.getSetting("wallpaper", "");
+            let wp = themeConfig.wallpaper || Config.peekSetting("wallpaper", "") || Wallpaper.getWallpaperPath("");
             if (typeof Matugen !== "undefined" && typeof Matugen.generate === "function") {
                 Matugen.generate(wp, themeConfig.mode, themeConfig.schemeType);
             }
@@ -318,8 +317,7 @@ Item {
 
         root._colorQueue = queue;
         if (queue.length > 0) {
-            root._flushColorQueue();
-            if (root._colorQueue.length > 0) colorStepTimer.restart();
+            colorStepTimer.restart();
         }
     }
 

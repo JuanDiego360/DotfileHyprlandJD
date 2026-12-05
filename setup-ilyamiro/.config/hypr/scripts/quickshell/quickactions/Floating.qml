@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../"
 import "../reusables"
+import "."
 
 Variants {
     model: Quickshell.screens
@@ -18,10 +19,13 @@ Variants {
 
             WlrLayershell.namespace: "qs-floating-overlay"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: shouldHaveKeyboardFocus ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: shouldHaveKeyboardFocus ? Compositor.interactiveKeyboardFocus : WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
             visible: surfaceNeeded
+
+            Component.onCompleted: FloatingController.registerInstance(floatingWidget)
+            Component.onDestruction: FloatingController.unregisterInstance(floatingWidget)
 
             readonly property real screenWidth: (screen && screen.width > 0) ? screen.width : width
             readonly property real screenHeight: (screen && screen.height > 0) ? screen.height : height
@@ -30,6 +34,12 @@ Variants {
                 || visibleProgress > 0.001 || expandProgress > 0.001
                 || pendingMode !== "" || edgeTransitionTimer.running || teleportTimer.running
             readonly property bool surfaceNeeded: surfaceActive || surfaceLingerTimer.running
+            readonly property bool christmasRunning: Festive.decorations && floatingWidget.visible && (isSidebarVisible || visibleProgress > 0.001)
+            readonly property bool peekChristmasRunning: Festive.decorations && floatingWidget.visible && isPeekVisible
+            readonly property real christmasCornerTL: (activeEdge === "right" || activeEdge === "bottom") ? containerRadius : 0
+            readonly property real christmasCornerTR: (activeEdge === "left" || activeEdge === "bottom") ? containerRadius : 0
+            readonly property real christmasCornerBR: (activeEdge === "left" || activeEdge === "top") ? containerRadius : 0
+            readonly property real christmasCornerBL: (activeEdge === "right" || activeEdge === "top") ? containerRadius : 0
 
             onSurfaceActiveChanged: {
                 if (!surfaceActive) surfaceLingerTimer.restart();
@@ -115,10 +125,10 @@ Variants {
 
             property int configRevision: 0
 
-            property string barPosition: (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.position !== undefined) ? Config.rawSettings.bar.position : "top"
-            property bool barAutohide: (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.autohide !== undefined) ? Config.rawSettings.bar.autohide : false
+            property string barPosition: SurfaceRegistry.barPosition
+            property bool barAutohide: SurfaceRegistry.barAutohide
 
-            property real barInset: barAutohide ? 0 : s(48)
+            property real barInset: (barAutohide || !SurfaceRegistry.isBarEnabledOnScreen(floatingWidget.screen)) ? 0 : s(48)
             property real topBound: barPosition === "top" ? barInset : 0
             property real bottomBound: floatingWidget.screenHeight - (barPosition === "bottom" ? barInset : 0)
             property real leftBound: barPosition === "left" ? barInset : 0
@@ -316,19 +326,6 @@ Variants {
 
             Connections {
                 target: (typeof Config !== "undefined") ? Config : null
-                function onSettingsLoaded() {
-                    floatingWidget.configRevision++;
-                    if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar) {
-                        if (Config.rawSettings.bar.position !== undefined && Config.rawSettings.bar.position !== floatingWidget.barPosition) {
-                            floatingWidget.disableAnim = true;
-                            floatingWidget.barPosition = Config.rawSettings.bar.position;
-                            positionChangeAnimTimer.restart();
-                        }
-                        if (Config.rawSettings.bar.autohide !== undefined) {
-                            floatingWidget.barAutohide = Config.rawSettings.bar.autohide;
-                        }
-                    }
-                }
                 function onDataReadyChanged() { floatingWidget.configRevision++; }
                 function onRawSettingsChanged() { floatingWidget.configRevision++; }
             }
@@ -416,29 +413,19 @@ Variants {
 
             property int hoveredBars: 0
 
-            property var tabModules: [
-                "actions/DrawAction.qml",
-                "SystemUsage.qml",
-                "actions/Timer.qml",
-                "actions/Notes.qml",
-                "actions/Calculator.qml"
+            readonly property var tabModules: [
+                { id: "draw", source: "actions/DrawAction.qml", labelKey: "quickactions.tabs.draw", icon: "󰽉", eager: false },
+                { id: "system", source: "SystemUsage.qml", labelKey: "quickactions.tabs.system", icon: "󰍛", eager: false },
+                { id: "timer", source: "actions/Timer.qml", labelKey: "quickactions.tabs.timer", icon: "󰔛", eager: true },
+                { id: "notes", source: "actions/Notes.qml", labelKey: "quickactions.tabs.notes", icon: "󰈙", eager: false },
+                { id: "calculator", source: "actions/Calculator.qml", labelKey: "quickactions.tabs.calculator", icon: "󰃬", eager: false }
             ]
 
             property int tabCount: Math.max(1, tabModules.length)
 
             function getTabInfo(index) {
-                let mod = (index >= 0 && index < tabModules.length) ? tabModules[index] : "";
-                if (mod.indexOf("Draw") !== -1) {
-                    return { name: I18n.t("quickactions.tabs.draw"), icon: "󰽉" };
-                } else if (mod.indexOf("SystemUsage") !== -1) {
-                    return { name: I18n.t("quickactions.tabs.system"), icon: "󰍛" };
-                } else if (mod.indexOf("Timer") !== -1) {
-                    return { name: I18n.t("quickactions.tabs.timer"), icon: "󰔛" };
-                } else if (mod.indexOf("Notes") !== -1) {
-                    return { name: I18n.t("quickactions.tabs.notes"), icon: "󰈙" };
-                } else if (mod.indexOf("Calculator") !== -1) {
-                    return { name: I18n.t("quickactions.tabs.calculator"), icon: "󰃬" };
-                }
+                let mod = (index >= 0 && index < tabModules.length) ? tabModules[index] : null;
+                if (mod) return { name: I18n.t(mod.labelKey), icon: mod.icon };
                 return { name: I18n.t("quickactions.tabs.tab"), icon: "󰍜" };
             }
 
@@ -450,6 +437,12 @@ Variants {
                 return getTabInfo(index).icon;
             }
 
+            function activeModuleItem() {
+                if (typeof moduleRepeater === "undefined" || activeIndex < 0 || activeIndex >= moduleRepeater.count) return null;
+                let loader = moduleRepeater.itemAt(activeIndex);
+                return (loader && loader.status === Loader.Ready && loader.item) ? loader.item : null;
+            }
+
             TextMetrics {
                 id: activeTabMetrics
                 font.family: ThemeBackend.fontFamily
@@ -458,64 +451,9 @@ Variants {
                 text: floatingWidget.getTabName(floatingWidget.activeIndex)
             }
 
-            Connections {
-                target: FloatingController
-
-                function onSetIndexRequested(screen, index) {
-                    if (floatingWidget.matchesScreen(screen)) {
-                        floatingWidget.setIndex(index);
-                    }
-                }
-
-                function onToggleRequested(screen, index) {
-                    if (floatingWidget.matchesScreen(screen)) {
-                        let targetIdx = parseInt(index);
-                        if (isNaN(targetIdx)) targetIdx = 0;
-                        if (floatingWidget.isSidebarVisible && floatingWidget.activeIndex === targetIdx) {
-                            floatingWidget.isPinned = false;
-                            floatingWidget.isSidebarVisible = false;
-                            floatingWidget.isExpanded = false;
-                        } else {
-                            floatingWidget.activeIndex = targetIdx;
-                            floatingWidget.isPinned = false;
-                            floatingWidget.showSidebar(floatingWidget.activeEdge, floatingWidget.currentPos, true);
-                            floatingWidget.isExpanded = true;
-                            floatingWidget.isPinned = true;
-                        }
-                    }
-                }
-
-                function onShowSystemUsageRequested(screen) {
-                    if (floatingWidget.matchesScreen(screen)) {
-                        floatingWidget.showSystemUsage();
-                    }
-                }
-
-                function onShowNotesRequested(screen) {
-                    if (floatingWidget.matchesScreen(screen)) {
-                        floatingWidget.showNotes();
-                    }
-                }
-
-                function onOpenRequested(screen) {
-                    if (floatingWidget.matchesScreen(screen)) {
-                        floatingWidget.openPanel();
-                    }
-                }
-
-                function onCloseRequested(screen) {
-                    if ((!screen || floatingWidget.matchesScreen(screen)) && floatingWidget.closePanel()) {
-                        FloatingController.closedAny = true;
-                    }
-                }
-            }
-
             function matchesScreen(targetScreen) {
-                if (!targetScreen) {
-                    let defaultScr = Quickshell.screens ? (Quickshell.screens[0] !== undefined ? Quickshell.screens[0] : (Quickshell.screens.get ? Quickshell.screens.get(0) : null)) : null;
-                    return floatingWidget.screen === defaultScr;
-                }
-                return floatingWidget.screen && (targetScreen === floatingWidget.screen || targetScreen.name === floatingWidget.screen.name);
+                return targetScreen && floatingWidget.screen
+                    && (targetScreen === floatingWidget.screen || targetScreen.name === floatingWidget.screen.name);
             }
 
             function setIndex(index) {
@@ -526,20 +464,32 @@ Variants {
             }
 
             function showSystemUsage() {
-                floatingWidget.showTab("SystemUsage", 1);
+                floatingWidget.showTab("system", 1);
             }
 
             function showNotes() {
-                floatingWidget.showTab("Notes", 3);
+                floatingWidget.showTab("notes", 3);
             }
 
             function showTab(key, fallbackIndex) {
-                let tabIndex = fallbackIndex;
-                for (let i = 0; i < floatingWidget.tabModules.length; i++) {
-                    if (floatingWidget.tabModules[i].indexOf(key) !== -1) {
-                        tabIndex = i;
-                        break;
+                let needle = String(key || "").trim().toLowerCase();
+                let tabIndex = fallbackIndex !== undefined ? fallbackIndex : 0;
+                let parsed = parseInt(needle, 10);
+                if (!isNaN(parsed) && String(parsed) === needle && parsed >= 0 && parsed < floatingWidget.tabModules.length) {
+                    tabIndex = parsed;
+                } else {
+                    for (let i = 0; i < floatingWidget.tabModules.length; i++) {
+                        let mod = floatingWidget.tabModules[i];
+                        if (mod.id === needle || mod.source.toLowerCase().indexOf(needle) !== -1) {
+                            tabIndex = i;
+                            break;
+                        }
                     }
+                }
+                if (floatingWidget.isOpen && floatingWidget.activeIndex === tabIndex) {
+                    floatingWidget.isPinned = false;
+                    floatingWidget.closePanel();
+                    return;
                 }
                 floatingWidget.activeIndex = tabIndex;
                 let sideEdge = (floatingWidget.barPosition === "left") ? "right" : "left";
@@ -674,6 +624,10 @@ Variants {
                 enabled: floatingWidget.isSidebarVisible && !floatingWidget.childIntercepts("Escape")
                 sequence: "Escape"
                 onActivated: {
+                    let mod = floatingWidget.isExpanded ? floatingWidget.activeModuleItem() : null;
+                    if (mod && typeof mod.handleEscape === "function" && mod.handleEscape()) {
+                        return;
+                    }
                     if (floatingWidget.hasInputFocus) {
                         floatingWidget.unfocusAllInputs();
                         return;
@@ -1287,7 +1241,7 @@ Variants {
                 height: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? floatingWidget.s(11) : peekBarLength
                 radius: Math.min(floatingWidget.containerRadius, Math.min(width, height) / 2)
 
-                color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                color: Qt.alpha(Festive.decorations ? Qt.tint(ThemeBackend.base, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.14)) : ThemeBackend.base, ThemeBackend.elementOpacity)
 
                 WallpaperBlur {
                     z: -1
@@ -1341,11 +1295,30 @@ Variants {
                 Behavior on y { enabled: !floatingWidget.disableAnim && !peekMouse.pressed && floatingWidget.isPeekVisible; NumberAnimation { duration: 400; easing.type: Easing.OutExpo } }
 
                 Rectangle {
+                    id: peekHandle
                     anchors.centerIn: parent
                     width: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? floatingWidget.s(20) : floatingWidget.s(3.5)
                     height: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? floatingWidget.s(3.5) : floatingWidget.s(20)
                     radius: Math.min(ThemeBackend.borderRadius, Math.min(width, height) / 2)
                     color: ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.text, 0.85) : Qt.darker(ThemeBackend.mauve, 1.8)
+                    opacity: Festive.decorations ? 0.0 : 1.0
+                }
+
+                Loader {
+                    id: peekDecorLoader
+                    anchors.fill: parent
+                    z: 2
+                    active: Festive.decorations
+                    sourceComponent: Component {
+                        FloatingPeekChristmasDecor {
+                            u: floatingWidget.s(1)
+                            horizontal: floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top"
+                            running: floatingWidget.peekChristmasRunning
+                            handleWidth: peekHandle.width
+                            handleHeight: peekHandle.height
+                            handleRadius: peekHandle.radius
+                        }
+                    }
                 }
 
                 MouseArea {
@@ -1534,6 +1507,26 @@ Variants {
                     }
 
                     Item {
+                        id: christmasUnderHolder
+                        anchors.centerIn: parent
+                        width: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? parent.height : parent.width
+                        height: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? parent.width : parent.height
+                        rotation: floatingWidget.activeEdge === "right" ? 180 : (floatingWidget.activeEdge === "bottom" ? 90 : (floatingWidget.activeEdge === "top" ? -90 : 0))
+                        enabled: false
+
+                        Loader {
+                            id: christmasUnderLoader
+                            anchors.fill: parent
+                            active: Festive.decorations
+                            sourceComponent: Component {
+                                FloatingChristmasUnder {
+                                    host: floatingWidget
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
                         id: expandedContainer
                         x: floatingWidget.sidebarW
                         y: 0
@@ -1544,14 +1537,20 @@ Variants {
 
                         component EmptyBlock : Rectangle {
                             radius: Math.min(floatingWidget.s(10), Math.min(width, height) / 2)
-                            color: blockGlass.active ? "transparent" : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.05)
+                            color: blockGlass.active
+                                ? "transparent"
+                                : (Festive.decorations
+                                    ? Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.08)
+                                    : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.05))
                             clip: true
 
                             GlassFill {
                                 id: blockGlass
                                 anchors.fill: parent
                                 radius: parent.radius
-                                tintColor: ThemeBackend.surface0
+                                tintColor: Festive.decorations
+                                    ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.12))
+                                    : ThemeBackend.surface0
                                 tintAmount: 0.25
                             }
                         }
@@ -1599,11 +1598,11 @@ Variants {
                                 anchors.leftMargin: floatingWidget.s(4)
                                 anchors.rightMargin: floatingWidget.s(4)
 
-                                readonly property bool isEager: modelData.indexOf("Timer") !== -1
+                                readonly property bool isEager: Boolean(modelData.eager)
 
                                 visible: index === floatingWidget.activeIndex && floatingWidget.expandProgress > 0.01
                                 active: isEager || floatingWidget.modulesWarm || (isCurrentTarget && floatingWidget.isExpanded)
-                                source: modelData
+                                source: modelData.source
                                 asynchronous: !isEager
 
                                 property var scaleFunc: floatingWidget.s
@@ -1699,10 +1698,36 @@ Variants {
                                     Item {
                                         anchors.fill: parent
 
-                                        property color iconColor: floatingWidget.isExpanded ? ThemeBackend.mauve :
-                                                                  (expandMouse.pressed ? Qt.darker(ThemeBackend.mauve, 1.2) :
-                                                                  (expandMouse.containsMouse ? ThemeBackend.mauve :
-                                                                  Qt.tint(ThemeBackend.base, Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.3))))
+                                        Loader {
+                                            anchors.centerIn: parent
+                                            z: -1
+                                            active: Festive.decorations
+                                            sourceComponent: Component {
+                                                FloatingControlGlow {
+                                                    readonly property real cu: Math.max(0.5, expandButton.height / 20)
+                                                    targetWidth: expandButton.width
+                                                    targetHeight: expandButton.height
+                                                    padX: 16 * cu
+                                                    padY: 16 * cu
+                                                    tintColor: Festive.gold
+                                                    active: floatingWidget.isExpanded || expandMouse.containsMouse
+                                                    running: floatingWidget.christmasRunning
+                                                    inactiveOpacity: 0.0
+                                                    peakAlpha: 0.36
+                                                    midAlpha: 0.14
+                                                }
+                                            }
+                                        }
+
+                                        property color iconColor: Festive.decorations
+                                            ? (floatingWidget.isExpanded ? Festive.gold :
+                                               (expandMouse.pressed ? Qt.darker(Festive.red, 1.15) :
+                                               (expandMouse.containsMouse ? Festive.gold :
+                                               Qt.tint(ThemeBackend.base, Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.3)))))
+                                            : (floatingWidget.isExpanded ? ThemeBackend.mauve :
+                                               (expandMouse.pressed ? Qt.darker(ThemeBackend.mauve, 1.2) :
+                                               (expandMouse.containsMouse ? ThemeBackend.mauve :
+                                               Qt.tint(ThemeBackend.base, Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.3)))))
 
                                         property real pivotX: parent.width / 2 - floatingWidget.s(3)
 
@@ -1786,20 +1811,89 @@ Variants {
                                         ? expandButton.y + expandButton.height + floatingWidget.s(6)
                                         : expandButton.y - height - floatingWidget.s(6)
 
-                                    color: floatingWidget.isPinned
-                                        ? ThemeBackend.mauve
-                                        : (pinMouse.pressed
-                                            ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.4)
-                                            : (pinMouse.containsMouse
-                                                ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.25)
-                                                : "transparent"))
+                                    color: Festive.decorations
+                                        ? (floatingWidget.isPinned
+                                            ? Festive.red
+                                            : (pinMouse.pressed
+                                                ? Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.4)
+                                                : (pinMouse.containsMouse
+                                                    ? Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.25)
+                                                    : "transparent")))
+                                        : (floatingWidget.isPinned
+                                            ? ThemeBackend.mauve
+                                            : (pinMouse.pressed
+                                                ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.4)
+                                                : (pinMouse.containsMouse
+                                                    ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.25)
+                                                    : "transparent")))
                                     border.width: floatingWidget.s(2)
-                                    border.color: floatingWidget.isPinned
-                                        ? ThemeBackend.mauve
-                                        : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.2)
+                                    border.color: Festive.decorations
+                                        ? (floatingWidget.isPinned
+                                            ? Festive.gold
+                                            : Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.65))
+                                        : (floatingWidget.isPinned
+                                            ? ThemeBackend.mauve
+                                            : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.2))
 
                                     Behavior on color { ColorAnimation { duration: 250 } }
                                     Behavior on border.color { ColorAnimation { duration: 250 } }
+
+                                    Loader {
+                                        anchors.centerIn: parent
+                                        z: -1
+                                        active: Festive.decorations
+                                        sourceComponent: Component {
+                                            FloatingControlGlow {
+                                                readonly property real cu: Math.max(0.5, pinButton.height / 20)
+                                                targetWidth: pinButton.width
+                                                targetHeight: pinButton.height
+                                                padX: 18 * cu
+                                                padY: 18 * cu
+                                                tintColor: floatingWidget.isPinned ? Festive.gold : Festive.green
+                                                active: floatingWidget.isPinned || pinMouse.containsMouse
+                                                running: floatingWidget.christmasRunning
+                                                inactiveOpacity: 0.22
+                                                peakAlpha: 0.42
+                                                midAlpha: 0.18
+                                            }
+                                        }
+                                    }
+
+                                    Loader {
+                                        anchors.fill: parent
+                                        z: 2
+                                        active: Festive.decorations
+                                        sourceComponent: Component {
+                                            Item {
+                                                anchors.fill: parent
+                                                enabled: false
+                                                readonly property real cu: Math.max(0.5, pinButton.height / 20)
+                                                rotation: floatingWidget.activeEdge === "right" ? 180 : (floatingWidget.activeEdge === "bottom" ? 90 : (floatingWidget.activeEdge === "top" ? -90 : 0))
+
+                                                Rectangle {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    y: -2.2 * parent.cu
+                                                    width: 5.5 * parent.cu
+                                                    height: 2.8 * parent.cu
+                                                    radius: 0.9 * parent.cu
+                                                    color: Festive.gold
+                                                    border.width: Math.max(0.5, 0.45 * parent.cu)
+                                                    border.color: Qt.darker(Festive.gold, 1.5)
+                                                }
+
+                                                Rectangle {
+                                                    visible: floatingWidget.isPinned
+                                                    x: parent.width * 0.26
+                                                    y: parent.height * 0.24
+                                                    width: 3.2 * parent.cu
+                                                    height: width
+                                                    radius: width / 2
+                                                    color: Festive.snow
+                                                    opacity: 0.72
+                                                }
+                                            }
+                                        }
+                                    }
 
                                     MouseArea {
                                         id: pinMouse
@@ -1842,16 +1936,49 @@ Variants {
                                 width: parent.width
                                 z: 0
                                 radius: width / 2
-                                color: highlightGlass.active ? "transparent" : ThemeBackend.mauve
+                                color: highlightGlass.active ? "transparent" : (Festive.decorations ? Festive.green : ThemeBackend.mauve)
+
+                                Loader {
+                                    anchors.centerIn: parent
+                                    z: -1
+                                    active: Festive.decorations
+                                    sourceComponent: Component {
+                                        FloatingControlGlow {
+                                            readonly property real cu: Math.max(0.5, activeHighlight.width / 27)
+                                            targetWidth: activeHighlight.width
+                                            targetHeight: activeHighlight.height
+                                            padX: 16 * cu
+                                            padY: 18 * cu
+                                            tintColor: Qt.tint(Festive.green, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.3))
+                                            active: true
+                                            running: floatingWidget.christmasRunning
+                                            peakAlpha: 0.36
+                                            midAlpha: 0.16
+                                        }
+                                    }
+                                }
 
                                 GlassFill {
                                     id: highlightGlass
                                     anchors.fill: parent
                                     radius: parent.radius
-                                    tintColor: ThemeBackend.mauve
+                                    tintColor: Festive.decorations ? Festive.green : ThemeBackend.mauve
                                     tintAmount: 0.5
                                     shadow: 1
                                     press: 0.3 + 0.7 * activeHighlight.lift
+                                }
+
+                                Loader {
+                                    anchors.fill: parent
+                                    z: 2
+                                    active: Festive.decorations
+                                    sourceComponent: Component {
+                                        FloatingPillChristmasDecor {
+                                            u: floatingWidget.s(1)
+                                            radius: activeHighlight.radius
+                                            running: floatingWidget.christmasRunning
+                                        }
+                                    }
                                 }
 
                                 readonly property bool isMoving: Math.abs(actualTop - targetTop) > 0.5 || Math.abs(actualBottom - targetBottom) > 0.5
@@ -1901,7 +2028,19 @@ Variants {
                                     height: isActive ? floatingWidget.h_ac : width
                                     Behavior on height { enabled: !floatingWidget.disableAnim; NumberAnimation { duration: 400; easing.type: Easing.OutExpo } }
 
-                                    color: isActive ? "transparent" : (isPressed ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.4) : (isHovered ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.25) : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.15)))
+                                    color: isActive
+                                        ? "transparent"
+                                        : (Festive.decorations
+                                            ? (isPressed
+                                                ? Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.38)
+                                                : (isHovered
+                                                    ? Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.24)
+                                                    : Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.14)))
+                                            : (isPressed
+                                                ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.4)
+                                                : (isHovered
+                                                    ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.25)
+                                                    : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.15))))
                                     Behavior on color { ColorAnimation { duration: 250 } }
 
                                     scale: isActive ? 1.0 : (isPressed ? 0.95 : (isHovered ? 1.05 : 1.0))
@@ -1943,7 +2082,7 @@ Variants {
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: floatingWidget.s(10)
                                             font.weight: Font.Bold
-                                            color: highlightGlass.active ? ThemeBackend.text : ThemeBackend.crust
+                                            color: highlightGlass.active ? ThemeBackend.text : (Festive.decorations ? Festive.cream : ThemeBackend.crust)
                                             rotation: (floatingWidget.activeEdge === "right" || floatingWidget.activeEdge === "bottom") ? 90 : -90
                                         }
                                     }
@@ -1981,6 +2120,27 @@ Variants {
                                             }
                                         }
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: christmasOverHolder
+                        z: 25
+                        anchors.centerIn: parent
+                        width: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? parent.height : parent.width
+                        height: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? parent.width : parent.height
+                        rotation: floatingWidget.activeEdge === "right" ? 180 : (floatingWidget.activeEdge === "bottom" ? 90 : (floatingWidget.activeEdge === "top" ? -90 : 0))
+                        enabled: false
+
+                        Loader {
+                            id: christmasOverLoader
+                            anchors.fill: parent
+                            active: Festive.decorations
+                            sourceComponent: Component {
+                                FloatingChristmasOver {
+                                    host: floatingWidget
                                 }
                             }
                         }

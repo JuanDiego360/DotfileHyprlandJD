@@ -3,46 +3,28 @@ import Quickshell
 import Quickshell.Io
 import "../"
 import "../../"
+import "../../reusables"
 import "../../widgets"
 
 GuideTab {
     id: displayWidgetsRoot
-    subTabIndex: 1
 
-    property var defaultWidgetsSettings: ({
-        "hideBarInRedactor": true,
-        "showDistances": true
-    })
-
-    property var widgetsSettings: {
-        let s = (typeof Config !== "undefined" && Config.rawSettings) ? Config.rawSettings["widgets"] : undefined;
-        if (s !== undefined && s !== null) return s;
-        if (typeof Config !== "undefined" && typeof Config.getSetting === "function") {
-            return Config.getSetting("widgets", displayWidgetsRoot.defaultWidgetsSettings);
-        }
-        return displayWidgetsRoot.defaultWidgetsSettings;
+    ConfigSection {
+        id: widgetsCfg
+        section: "widgets"
+        defaults: ({
+            "hideBarInRedactor": true,
+            "showDistances": true
+        })
     }
 
-    property bool currentHideBarInRedactor: widgetsSettings && widgetsSettings.hideBarInRedactor !== undefined ? widgetsSettings.hideBarInRedactor : true
-    property bool currentShowDistances: widgetsSettings && widgetsSettings.showDistances !== undefined ? widgetsSettings.showDistances : true
+    readonly property var widgetsSettings: widgetsCfg.values
+    readonly property bool currentHideBarInRedactor: Boolean(widgetsSettings.hideBarInRedactor !== undefined ? widgetsSettings.hideBarInRedactor : true)
+    readonly property bool currentShowDistances: Boolean(widgetsSettings.showDistances !== undefined ? widgetsSettings.showDistances : true)
     property int wallpaperRevision: 0
 
-    function syncSettings() {
-        let s = (typeof Config !== "undefined" && typeof Config.getSetting === "function")
-            ? Config.getSetting("widgets", displayWidgetsRoot.defaultWidgetsSettings)
-            : displayWidgetsRoot.defaultWidgetsSettings;
-        displayWidgetsRoot.widgetsSettings = s;
-        displayWidgetsRoot.currentHideBarInRedactor = s.hideBarInRedactor !== undefined ? s.hideBarInRedactor : true;
-        displayWidgetsRoot.currentShowDistances = s.showDistances !== undefined ? s.showDistances : true;
-    }
-
     function updateWidgetsSetting(key, value) {
-        let current = JSON.parse(JSON.stringify((typeof Config !== "undefined" && typeof Config.getSetting === "function") ? (Config.getSetting("widgets", defaultWidgetsSettings) || defaultWidgetsSettings) : defaultWidgetsSettings));
-        current[key] = value;
-        if (typeof Config !== "undefined" && typeof Config.setSetting === "function") {
-            Config.setSetting("widgets", current);
-        }
-        displayWidgetsRoot.widgetsSettings = current;
+        widgetsCfg.set(key, value);
     }
 
     function initialMonitors() {
@@ -64,6 +46,84 @@ GuideTab {
     property var systemPresets: []
     property var userPresets: []
     property var availablePresets: []
+    property var userPresetsByKey: ({})
+    property var userPresetsSigByKey: ({})
+    property var systemPresetsByKey: ({})
+    property var systemPresetsSigByKey: ({})
+    property string lastPresetsJson: ""
+
+    property alias userPresetsModel: userPresetsListModel
+    property alias systemPresetsModel: systemPresetsListModel
+
+    ListModel { id: userPresetsListModel }
+    ListModel { id: systemPresetsListModel }
+
+    function syncPresetList(model, prevMap, prevSig, list, onMapReady) {
+        let arr = Array.isArray(list) ? list : [];
+        let nextMap = {};
+        let nextSig = {};
+        let keys = [];
+        let keySet = {};
+        let changed = Object.keys(prevMap).length !== arr.length;
+        for (let i = 0; i < arr.length; i++) {
+            let item = arr[i];
+            if (!item) continue;
+            let key = String(item.id || item.name || i);
+            if (keySet[key]) continue;
+            keySet[key] = true;
+            keys.push(key);
+            let sig = JSON.stringify(item);
+            nextSig[key] = sig;
+            if (prevSig[key] === sig && prevMap[key]) {
+                nextMap[key] = prevMap[key];
+            } else {
+                nextMap[key] = item;
+                changed = true;
+            }
+        }
+        for (let i = model.count - 1; i >= 0; i--) {
+            if (!keySet[model.get(i).presetKey]) {
+                model.remove(i, 1);
+                changed = true;
+            }
+        }
+        if (onMapReady) onMapReady(nextMap, nextSig, changed);
+        for (let i = 0; i < keys.length; i++) {
+            let key = keys[i];
+            if (i < model.count && model.get(i).presetKey === key) continue;
+            let found = -1;
+            for (let j = i + 1; j < model.count; j++) {
+                if (model.get(j).presetKey === key) {
+                    found = j;
+                    break;
+                }
+            }
+            if (found >= 0) model.move(found, i, 1);
+            else model.insert(i, { presetKey: key });
+        }
+    }
+
+    function applyUserPresetsList(list) {
+        let arr = Array.isArray(list) ? list : [];
+        userPresets = arr;
+        syncPresetList(userPresetsListModel, userPresetsByKey, userPresetsSigByKey, arr, function(nextMap, nextSig, changed) {
+            if (changed) {
+                userPresetsSigByKey = nextSig;
+                userPresetsByKey = nextMap;
+            }
+        });
+    }
+
+    function applySystemPresetsList(list) {
+        let arr = Array.isArray(list) ? list : [];
+        systemPresets = arr;
+        syncPresetList(systemPresetsListModel, systemPresetsByKey, systemPresetsSigByKey, arr, function(nextMap, nextSig, changed) {
+            if (changed) {
+                systemPresetsSigByKey = nextSig;
+                systemPresetsByKey = nextMap;
+            }
+        });
+    }
 
     function reloadPresets() {
         presetsLoader.running = false;
@@ -71,19 +131,9 @@ GuideTab {
     }
 
     function getScreen(monName) {
-        if (Quickshell.screens && Quickshell.screens.length > 0) {
-            let target = String(monName || "").trim().toLowerCase();
-            for (let i = 0; i < Quickshell.screens.length; i++) {
-                let scr = Quickshell.screens[i];
-                if (scr && scr.name) {
-                    let nm = String(scr.name).trim().toLowerCase();
-                    let safe = nm.replace(/[^a-zA-Z0-9_-]/g, "_");
-                    if (nm === target || safe === target) return scr;
-                }
-            }
-            return Quickshell.screens[0];
-        }
-        return null;
+        let scr = Compositor.screenByName(monName);
+        if (scr) return scr;
+        return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
     }
 
     function getScreenDimensions(monName) {
@@ -205,7 +255,7 @@ GuideTab {
         running: false
         command: {
             let assetsDir = Caching.serpantinumDir ? (Caching.serpantinumDir + "/assets/widgets") : "";
-            let userDir = Caching.stateDir ? (Caching.stateDir + "/widgets/presets") : (Caching.home + "/.local/state/serpantinum/widgets/presets");
+            let userDir = Caching.stateDir + "/widgets/presets";
             let pyScript =
                 "import os, json, glob, sys\n" +
                 "assets_d = sys.argv[1]\n" +
@@ -242,10 +292,11 @@ GuideTab {
         stdout: StdioCollector {
             onStreamFinished: {
                 let out = this.text.trim();
-                if (!out) return;
+                if (!out || out === displayWidgetsRoot.lastPresetsJson) return;
                 try {
                     let arr = JSON.parse(out);
                     if (Array.isArray(arr) && arr.length > 0) {
+                        displayWidgetsRoot.lastPresetsJson = out;
                         displayWidgetsRoot.availablePresets = arr;
                         let sys = [];
                         let usr = [];
@@ -257,8 +308,8 @@ GuideTab {
                                 sys.push(item);
                             }
                         }
-                        displayWidgetsRoot.userPresets = usr;
-                        displayWidgetsRoot.systemPresets = sys;
+                        displayWidgetsRoot.applyUserPresetsList(usr);
+                        displayWidgetsRoot.applySystemPresetsList(sys);
                     }
                 } catch(e) {
                 }
@@ -278,6 +329,11 @@ GuideTab {
         interval: 350
         repeat: false
         onTriggered: displayWidgetsRoot.reloadAllWidgetFiles()
+    }
+
+    function widgetProps(item) {
+        let props = JSON.parse(JSON.stringify(item || {}));
+        return Object.assign(WidgetRegistry.extractProps(props), props.wProps || {});
     }
 
     function applyWidgetPreset(monName, presetData) {
@@ -325,7 +381,7 @@ GuideTab {
             if (isStretchW) resPos.x = 0;
             if (isStretchH) resPos.y = 0;
 
-            formattedList.push({
+            formattedList.push(Object.assign(displayWidgetsRoot.widgetProps(w), {
                 type: type,
                 wType: type,
                 wVariant: w.variant || w.wVariant || defVariant,
@@ -341,7 +397,7 @@ GuideTab {
                 wImagePath: w.imagePath || w.wImagePath || "",
                 imagePath: w.imagePath || w.wImagePath || "",
                 wId: "w_" + Date.now() + "_" + i + "_" + Math.floor(Math.random() * 1000)
-            });
+            }));
         }
 
         let m = Object.assign({}, displayWidgetsRoot.monitorWidgetsMap);
@@ -349,10 +405,14 @@ GuideTab {
         displayWidgetsRoot.monitorWidgetsMap = m;
 
         if (formattedList.length > 0) {
-            Quickshell.execDetached(["bash", "-c",
-                "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/layout.json\"",
-                "_", Caching.getStateDir("widgets/" + safeM), JSON.stringify(formattedList)]);
-            WidgetSync.applyPreset(monName, formattedList, true);
+            let activeScreen = Quickshell.screens.some(s => WidgetSync.matchesMonitor(monName, s.name));
+            if (!activeScreen) {
+                Quickshell.execDetached(["bash", "-c",
+                    "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/layout.json\"",
+                    "_", Caching.getStateDir("widgets/" + safeM), JSON.stringify(formattedList)]);
+            } else {
+                WidgetSync.applyPreset(monName, formattedList, true);
+            }
         }
     }
 
@@ -378,14 +438,15 @@ GuideTab {
 
     function deleteCustomPreset(presetName) {
         if (!presetName) return;
-        let userPath = Caching.stateDir ? (Caching.stateDir + "/widgets/presets") : (Caching.home + "/.local/state/serpantinum/widgets/presets");
+        let userPath = Caching.stateDir + "/widgets/presets";
         let sanitizeName = String(presetName).replace(/[^a-zA-Z0-9_\- ]/g, "").trim();
         let filePath = userPath + "/" + sanitizeName + ".json";
         let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
         let cmd = "rm -f \"" + escapeBash(filePath) + "\"";
         Quickshell.execDetached(["bash", "-c", cmd]);
 
-        displayWidgetsRoot.userPresets = displayWidgetsRoot.userPresets.filter(p => p.name !== presetName && p.id !== presetName && p.name !== sanitizeName && p.id !== sanitizeName);
+        displayWidgetsRoot.lastPresetsJson = "";
+        displayWidgetsRoot.applyUserPresetsList(displayWidgetsRoot.userPresets.filter(p => p.name !== presetName && p.id !== presetName && p.name !== sanitizeName && p.id !== sanitizeName));
         displayWidgetsRoot.availablePresets = displayWidgetsRoot.availablePresets.filter(p => p.name !== presetName && p.id !== presetName && p.name !== sanitizeName && p.id !== sanitizeName);
     }
 
@@ -396,7 +457,7 @@ GuideTab {
     }
 
     function saveCustomPreset(presetName, monName, widgetsList) {
-        let userPath = Caching.stateDir ? (Caching.stateDir + "/widgets/presets") : (Caching.home + "/.local/state/serpantinum/widgets/presets");
+        let userPath = Caching.stateDir + "/widgets/presets";
         let sanitizeName = presetName.replace(/[^a-zA-Z0-9_\- ]/g, "").trim();
         if (sanitizeName === "") sanitizeName = "CustomPreset";
 
@@ -404,7 +465,7 @@ GuideTab {
         let list = widgetsList || [];
         for (let i = 0; i < list.length; i++) {
             let item = list[i];
-            cleanWidgets.push({
+            cleanWidgets.push(Object.assign(displayWidgetsRoot.widgetProps(item), {
                 type: item.type || item.wType || "time",
                 variant: item.variant || item.wVariant || "default",
                 anchor: "",
@@ -417,11 +478,11 @@ GuideTab {
                 opacity: item.opacity !== undefined ? item.opacity : (item.wOpacity !== undefined ? item.wOpacity : 1.0),
                 rotation: item.rotation !== undefined ? item.rotation : (item.wRotation !== undefined ? item.wRotation : 0),
                 imagePath: item.imagePath || item.wImagePath || ""
-            });
+            }));
         }
 
         let presetObj = {
-            id: sanitizeName.toLowerCase().replace(/ /g, "_"),
+            id: sanitizeName,
             name: sanitizeName,
             description: "",
             widgets: cleanWidgets,
@@ -432,11 +493,12 @@ GuideTab {
         presetWriter.path = userPath + "/" + sanitizeName + ".json";
         presetWriter.setText(JSON.stringify(presetObj, null, 2) + "\n");
 
-        let uArr = displayWidgetsRoot.userPresets.filter(p => p.name !== sanitizeName && p.id !== presetObj.id);
+        displayWidgetsRoot.lastPresetsJson = "";
+        let uArr = displayWidgetsRoot.userPresets.filter(p => p.id !== presetObj.id);
         uArr.push(presetObj);
-        displayWidgetsRoot.userPresets = uArr;
+        displayWidgetsRoot.applyUserPresetsList(uArr);
 
-        let arr = displayWidgetsRoot.availablePresets.filter(p => p.name !== sanitizeName && p.id !== presetObj.id);
+        let arr = displayWidgetsRoot.availablePresets.filter(p => p.id !== presetObj.id);
         arr.push(presetObj);
         displayWidgetsRoot.availablePresets = arr;
     }
@@ -444,7 +506,7 @@ GuideTab {
     Process {
         id: screenDetector
         running: false
-        command: ["bash", "-c", "{ [ -n \"$UMBRIEL_SOCKET\" ] && umbriel outputs --json 2>/dev/null; } || { [ -n \"$MANGO_INSTANCE_SIGNATURE\" ] && mmsg get all-monitors 2>/dev/null | jq -c '.monitors' 2>/dev/null; } || hyprctl monitors all -j 2>/dev/null || hyprctl monitors -j 2>/dev/null || niri msg -j outputs 2>/dev/null || swaymsg -t get_outputs -r 2>/dev/null || echo '[]'"]
+        command: ["bash", "-c", Compositor.outputQueryCommand()]
         stdout: StdioCollector {
             onStreamFinished: {
                 let out = this.text;
@@ -547,13 +609,11 @@ GuideTab {
     }
 
     function openRedactor(mon) {
-        let dir = (typeof Caching !== "undefined" && Caching.serpantinumDir) ? Caching.serpantinumDir : "";
-        let scriptPath = dir ? (dir + "/scripts/redactor.sh") : "redactor.sh";
-        Quickshell.execDetached(["bash", scriptPath, mon || ""]);
+        WidgetSync.openRedactor(mon || "", "");
         if (rootObj && typeof rootObj.closePopup === "function") {
             rootObj.closePopup();
         } else {
-            Quickshell.execDetached(["bash", dir ? (dir + "/scripts/qs_manager.sh") : "qs_manager.sh", "close"]);
+            ShellRouter.close();
         }
     }
 
@@ -563,7 +623,6 @@ GuideTab {
     }
 
     Component.onCompleted: {
-        syncSettings();
         reloadPresets();
         if (visible) {
             reloadMonitors();
@@ -573,7 +632,6 @@ GuideTab {
 
     onVisibleChanged: {
         if (visible) {
-            syncSettings();
             reloadPresets();
             reloadMonitors();
         } else {
@@ -587,8 +645,7 @@ GuideTab {
         function onPresetApplied(monitor, widgetsList) {
             let m = Object.assign({}, displayWidgetsRoot.monitorWidgetsMap);
             for (let mon in m) {
-                let safe = mon.replace(/[^a-zA-Z0-9_-]/g, "_");
-                if (safe === monitor || mon === monitor) {
+                if (WidgetSync.matchesMonitor(mon, monitor)) {
                     m[mon] = widgetsList;
                 }
             }
@@ -599,8 +656,7 @@ GuideTab {
             let m = Object.assign({}, displayWidgetsRoot.monitorWidgetsMap);
             let targetId = String(widgetId).trim();
             for (let mon in m) {
-                let safe = mon.replace(/[^a-zA-Z0-9_-]/g, "_");
-                if (safe === monitor || mon === monitor) {
+                if (WidgetSync.matchesMonitor(mon, monitor)) {
                     m[mon] = m[mon].map(item => {
                         if (String(item.wId || item.id).trim() === targetId) {
                             let updated = Object.assign({}, item);
@@ -619,8 +675,7 @@ GuideTab {
             let m = Object.assign({}, displayWidgetsRoot.monitorWidgetsMap);
             let targetId = String(widgetId).trim();
             for (let mon in m) {
-                let safe = mon.replace(/[^a-zA-Z0-9_-]/g, "_");
-                if (safe === monitor || mon === monitor) {
+                if (WidgetSync.matchesMonitor(mon, monitor)) {
                     m[mon] = m[mon].map(item => {
                         if (String(item.wId || item.id).trim() === targetId) {
                             let updated = Object.assign({}, item);
@@ -643,8 +698,7 @@ GuideTab {
             let m = Object.assign({}, displayWidgetsRoot.monitorWidgetsMap);
             let targetId = String(widgetId).trim();
             for (let mon in m) {
-                let safe = mon.replace(/[^a-zA-Z0-9_-]/g, "_");
-                if (safe === monitor || mon === monitor) {
+                if (WidgetSync.matchesMonitor(mon, monitor)) {
                     m[mon] = m[mon].filter(item => String(item.wId || item.id).trim() !== targetId);
                 }
             }
@@ -654,19 +708,11 @@ GuideTab {
         function onWidgetsCleared(monitor) {
             let m = Object.assign({}, displayWidgetsRoot.monitorWidgetsMap);
             for (let mon in m) {
-                let safe = mon.replace(/[^a-zA-Z0-9_-]/g, "_");
-                if (safe === monitor || mon === monitor) {
+                if (WidgetSync.matchesMonitor(mon, monitor)) {
                     m[mon] = [];
                 }
             }
             displayWidgetsRoot.monitorWidgetsMap = m;
-        }
-    }
-
-    Connections {
-        target: typeof Config !== "undefined" ? Config : null
-        function onSettingsLoaded() {
-            displayWidgetsRoot.syncSettings();
         }
     }
 
