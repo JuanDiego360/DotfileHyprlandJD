@@ -393,6 +393,10 @@
       "auto_update": {
         "title": "Pembaruan otomatis",
         "desc": "Unduh pembaruan di latar belakang dan pasang saat shell dimulai ulang"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Agen pemasangan Bluetooth",
+        "desc": "Tampilkan notifikasi untuk mengonfirmasi permintaan pemasangan dan kode Bluetooth"
       }
     },
     "display": {
@@ -568,7 +572,8 @@
         "clock": "Jam",
         "notifications": "Notifikasi",
         "usage": "Penggunaan sistem",
-        "microphone": "Mikrofon"
+        "microphone": "Mikrofon",
+        "dock": "Dok"
       },
       "position": {
         "title": "Posisi bilah",
@@ -976,6 +981,25 @@
           "title": "Tampilkan persentase",
           "desc": "Tampilkan persentase volume mikrofon"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "Aplikasi",
+          "desc": "Tambah, hapus, atau ubah urutan aplikasi yang ditampilkan di dok bilah",
+          "empty": "Tidak ada aplikasi yang dikonfigurasikan untuk dok bilah"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Gaya fokus",
+          "desc": "Pilih tampilan visual modul jendela aktif",
+          "name": {
+            "default": "Bawaan",
+            "prism": "Prisma"
+          },
+          "default": "Tombol ikon bintang dengan judul jendela aktif",
+          "prism": "Kapsul kaca dikroik dengan kaustik spektral dan sapuan refraksi"
+        }
       }
     },
     "theme": {
@@ -1172,6 +1196,7 @@
     },
     "file_picker": {
       "title": "Pilih gambar",
+      "video_title": "Pilih video",
       "input_placeholder": "Cari...",
       "not_found": "Berkas tidak ditemukan",
       "no_file_selected": "Tidak ada berkas yang dipilih",
@@ -1180,6 +1205,7 @@
         "home": "Beranda",
         "downloads": "Unduhan",
         "pictures": "Gambar",
+        "videos": "Video",
         "music": "Musik",
         "documents": "Dokumen"
       },
@@ -1850,6 +1876,20 @@
       "unpair": "Putuskan pasangan",
       "scan": "Pindai",
       "sign_in": "Masuk"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "Pasangkan dengan {name}?",
+        "confirm_body": "Pastikan kode {code} sesuai dengan yang ditampilkan di {name}",
+        "authorize_body": "Izinkan {name} berpasangan dengan komputer ini?",
+        "service_title": "Izinkan {name} terhubung?",
+        "service_body": "{name} ingin mengakses layanan Bluetooth",
+        "display_title": "Pasangkan dengan {name}",
+        "type_code": "Ketik {code} di {name}",
+        "pin_unsupported": "{name} memerlukan kode PIN. Pasangkan menggunakan bluetoothctl",
+        "accept": "Terima",
+        "reject": "Tolak"
+      }
     }
   },
   "notifications": {
@@ -2211,6 +2251,7 @@
       "music": "Musik",
       "weather": "Cuaca",
       "image": "Gambar",
+      "video": "Video",
       "visualizer": "Visualisator",
       "user": "Pengguna",
       "usage": "Penggunaan",
@@ -2289,7 +2330,8 @@
       "visualizerStyle": "Gaya visualizer",
       "updateRate": "Pembaruan per menit",
       "perMinute": "/mnt",
-      "showVisualizer": "Tampilkan visualizer"
+      "showVisualizer": "Tampilkan visualizer",
+      "muted": "Bisukan"
     },
     "align": {
       "left": "Kiri",
@@ -2448,7 +2490,8 @@
       "status_log": "Log: {path}",
       "repairing_links": "Memperbaiki tautan perintah Serpantinum. Izin administrator mungkin diperlukan.",
       "links_repaired": "Tautan perintah diperbaiki.",
-      "repair_failed": "Tidak dapat memperbaiki tautan perintah."
+      "repair_failed": "Tidak dapat memperbaiki tautan perintah.",
+      "requirements_missing": "Serpantinum {version} masih memerlukan komponen sistem yang gagal dipasang. Periksa peringatan di atas, lalu jalankan serpantinum update lagi."
     }
   },
   "daemon": {
@@ -2729,6 +2772,9 @@
       "sudo_cancelled": "Autentikasi administrator gagal atau dibatalkan.",
       "lock_failed": "Tidak dapat memperoleh kunci pembaruan.",
       "system_done": "Langkah pembaruan sistem selesai."
+    },
+    "service": {
+      "network_conflict": "Melewati pengaturan NetworkManager karena layanan jaringan lain sudah aktif atau diaktifkan ({services})."
     }
   },
   "datetime": {
@@ -2890,11 +2936,11 @@
     "title": "Yang baru",
     "exit": "Keluar",
     "notes": {
-      "wellbeing_widget": "Widget desktop Kebugaran Digital dengan varian bawaan, ringkas, lingkaran, dan mingguan",
-      "weather_widget": "Tampilan cuaca Material dan widget cuaca lengkap yang diperbarui",
-      "christmas": "Dekorasi Natal pada widget kalender, waktu aktif, dan musik bersampul",
-      "lockscreen_editor": "Editor layar kunci: duplikat, opasitas khusus latar belakang, dan geser dengan tombol panah",
-      "preset_fonts": "Preset komunitas kini menyertakan fontnya sendiri saat Serpantinum tidak menyediakannya"
+      "prism_focus": "Tampilan Prism baru untuk modul fokus",
+      "preset_leaderboard": "Papan peringkat pembuat preset, diurutkan berdasarkan unduhan, suka, atau tren",
+      "dock_reorder": "Seret untuk mengubah urutan aplikasi di dock bilah",
+      "gallery_drag": "Gulir dengan menyeret di pemilih wallpaper galeri",
+      "performance": "Peningkatan performa: penggunaan CPU dan memori lebih rendah di seluruh shell"
     }
   }
 }

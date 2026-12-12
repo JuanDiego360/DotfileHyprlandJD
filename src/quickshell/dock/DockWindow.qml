@@ -50,7 +50,9 @@ DockWindowApps {
         if (typeof DockAppMenuController !== "undefined" && DockAppMenuController.isVisible) {
             DockAppMenuController.hide();
         }
-        dockWindowRoot._recomputeRunningInfo();
+        if (dockWindowRoot.effectiveRunningScope === "workspace") {
+            dockWindowRoot._recomputeRunningInfo();
+        }
     }
 
     readonly property bool isEffectivelyExclusive: dockWindowRoot.initialized && dockEnabled && dockExclusive && !effectiveAutohide && !isFullscreenActive && !editMode && (dockAppsModel.count > 0)
@@ -100,7 +102,7 @@ DockWindowApps {
     property int dragSourceIndex: -1
     property int dropTargetIndex: -1
 
-    readonly property bool isDockMenuOpen: typeof DockAppMenuController !== "undefined" && DockAppMenuController.isVisible && (!DockAppMenuController.screen || !dockWindowRoot.screen || DockAppMenuController.screen.name === dockWindowRoot.screen.name)
+    readonly property bool isDockMenuOpen: typeof DockAppMenuController !== "undefined" && DockAppMenuController.isVisible && DockAppMenuController.source === "dock" && (!DockAppMenuController.screen || !dockWindowRoot.screen || DockAppMenuController.screen.name === dockWindowRoot.screen.name)
 
     EdgeAutohideController {
         id: autohideCtrl

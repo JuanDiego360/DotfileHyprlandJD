@@ -393,6 +393,10 @@
       "auto_update": {
         "title": "自動更新",
         "desc": "在背景下載更新並於桌面重新啟動時安裝"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Bluetooth 配對代理程式",
+        "desc": "顯示通知以確認 Bluetooth 配對要求與配對碼"
       }
     },
     "display": {
@@ -568,7 +572,8 @@
         "clock": "時鐘",
         "notifications": "通知",
         "usage": "系統使用情況",
-        "microphone": "麥克風"
+        "microphone": "麥克風",
+        "dock": "Dock"
       },
       "position": {
         "title": "狀態列位置",
@@ -976,6 +981,25 @@
           "title": "顯示百分比",
           "desc": "顯示麥克風音量百分比"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "應用程式",
+          "desc": "新增、移除或重新排序工具列 Dock 中顯示的應用程式",
+          "empty": "尚未為工具列 Dock 設定任何應用程式"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "焦點視窗樣式",
+          "desc": "選擇作用中視窗模組的視覺外觀",
+          "name": {
+            "default": "預設",
+            "prism": "稜鏡"
+          },
+          "default": "星形圖示按鈕與作用中視窗標題",
+          "prism": "帶有光譜焦散與折射光波的二向色玻璃膠囊"
+        }
       }
     },
     "theme": {
@@ -1172,6 +1196,7 @@
     },
     "file_picker": {
       "title": "選擇圖片",
+      "video_title": "選擇影片",
       "input_placeholder": "搜尋...",
       "not_found": "找不到任何檔案",
       "no_file_selected": "未選取任何檔案",
@@ -1180,6 +1205,7 @@
         "home": "家目錄",
         "downloads": "下載",
         "pictures": "圖片",
+        "videos": "影片",
         "music": "音樂",
         "documents": "文件"
       },
@@ -1850,6 +1876,20 @@
       "unpair": "取消配對",
       "scan": "掃描",
       "sign_in": "登入"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "要與 {name} 配對嗎？",
+        "confirm_body": "確認配對碼 {code} 與 {name} 上顯示的一致",
+        "authorize_body": "允許 {name} 與這台電腦配對嗎？",
+        "service_title": "允許 {name} 連線嗎？",
+        "service_body": "{name} 要求存取一項 Bluetooth 服務",
+        "display_title": "與 {name} 配對",
+        "type_code": "在 {name} 上輸入 {code}",
+        "pin_unsupported": "{name} 需要輸入 PIN 碼，請使用 bluetoothctl 配對",
+        "accept": "接受",
+        "reject": "拒絕"
+      }
     }
   },
   "notifications": {
@@ -2211,6 +2251,7 @@
       "music": "音樂",
       "weather": "天氣",
       "image": "圖片",
+      "video": "影片",
       "visualizer": "視覺效果",
       "user": "使用者",
       "usage": "使用量",
@@ -2289,7 +2330,8 @@
       "visualizerStyle": "視覺化器樣式",
       "updateRate": "每分鐘更新次數",
       "perMinute": "/分",
-      "showVisualizer": "顯示視覺化"
+      "showVisualizer": "顯示視覺化",
+      "muted": "靜音"
     },
     "align": {
       "left": "靠左",
@@ -2448,7 +2490,8 @@
       "status_log": "日誌: {path}",
       "repairing_links": "正在修復 Serpantinum 指令連結，可能需要管理員權限。",
       "links_repaired": "指令連結已修復。",
-      "repair_failed": "無法修復指令連結。"
+      "repair_failed": "無法修復指令連結。",
+      "requirements_missing": "Serpantinum {version} 仍需要未能安裝的系統元件。請查看上方的警告，然後重新執行 serpantinum update。"
     }
   },
   "daemon": {
@@ -2729,6 +2772,9 @@
       "sudo_cancelled": "管理員驗證失敗或已取消。",
       "lock_failed": "無法取得更新鎖定。",
       "system_done": "系統更新步驟已完成。"
+    },
+    "service": {
+      "network_conflict": "偵測到其他網路服務已處於作用中或啟用狀態 ({services})，略過 NetworkManager 設定。"
     }
   },
   "datetime": {
@@ -2890,11 +2936,11 @@
     "title": "新功能",
     "exit": "退出",
     "notes": {
-      "wellbeing_widget": "數位健康桌面小工具，提供預設、精簡、圓形與週檢視樣式",
-      "weather_widget": "Material 風格天氣介面與重新設計的完整天氣小工具",
-      "christmas": "日曆、運行時間與封面音樂小工具的聖誕裝飾",
-      "lockscreen_editor": "鎖定畫面編輯器：複製、僅背景不透明度與方向鍵微調",
-      "preset_fonts": "社群預設現在會附帶 Serpantinum 未內建的字型"
+      "prism_focus": "專注模組新增 Prism 外觀",
+      "preset_leaderboard": "預設作者排行榜，可依下載量、按讚數或熱門程度排序",
+      "dock_reorder": "拖曳以重新排列列 Dock 中的應用程式",
+      "gallery_drag": "圖庫桌布選擇器支援拖曳捲動",
+      "performance": "效能改進：降低整個 Shell 的 CPU 與記憶體用量"
     }
   }
 }

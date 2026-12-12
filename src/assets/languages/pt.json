@@ -393,6 +393,10 @@
       "auto_update": {
         "title": "Atualizações automáticas",
         "desc": "Baixar atualizações em segundo plano e instalar quando o shell reiniciar"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Agente de emparelhamento Bluetooth",
+        "desc": "Mostrar notificações para confirmar solicitações de emparelhamento e códigos Bluetooth"
       }
     },
     "display": {
@@ -568,7 +572,8 @@
         "clock": "Relógio",
         "notifications": "Notificações",
         "usage": "Uso do sistema",
-        "microphone": "Microfone"
+        "microphone": "Microfone",
+        "dock": "Dock"
       },
       "position": {
         "title": "Posição da barra",
@@ -976,6 +981,25 @@
           "title": "Mostrar porcentagem",
           "desc": "Exibir a porcentagem de volume do microfone"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "Aplicativos",
+          "desc": "Adicione, remova ou reordene os aplicativos exibidos na dock da barra",
+          "empty": "Nenhum aplicativo configurado para a dock da barra"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Estilo de foco",
+          "desc": "Escolha a aparência visual do módulo da janela ativa",
+          "name": {
+            "default": "Padrão",
+            "prism": "Prisma"
+          },
+          "default": "Botão com ícone de estrela e o título da janela ativa",
+          "prism": "Cápsula de vidro dicroico com cáusticas espectrais e onda de refração"
+        }
       }
     },
     "theme": {
@@ -1172,6 +1196,7 @@
     },
     "file_picker": {
       "title": "Escolha uma imagem",
+      "video_title": "Escolher vídeo",
       "input_placeholder": "Pesquisar...",
       "not_found": "Nenhum arquivo encontrado",
       "no_file_selected": "Nenhum arquivo selecionado",
@@ -1180,6 +1205,7 @@
         "home": "Início",
         "downloads": "Downloads",
         "pictures": "Imagens",
+        "videos": "Vídeos",
         "music": "Música",
         "documents": "Documentos"
       },
@@ -1850,6 +1876,20 @@
       "unpair": "Desemparelhar",
       "scan": "Escanear",
       "sign_in": "Iniciar sessão"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "Emparelhar com {name}?",
+        "confirm_body": "Confirme que o código {code} corresponde ao exibido em {name}",
+        "authorize_body": "Permitir que {name} emparelhe com este computador?",
+        "service_title": "Permitir que {name} se conecte?",
+        "service_body": "{name} deseja acessar um serviço Bluetooth",
+        "display_title": "Emparelhar com {name}",
+        "type_code": "Digite {code} em {name}",
+        "pin_unsupported": "{name} requer um código PIN. Emparelhe usando bluetoothctl",
+        "accept": "Aceitar",
+        "reject": "Recusar"
+      }
     }
   },
   "notifications": {
@@ -2211,6 +2251,7 @@
       "music": "Música",
       "weather": "Clima",
       "image": "Imagem",
+      "video": "Vídeo",
       "visualizer": "Visualizador",
       "user": "Usuário",
       "usage": "Uso",
@@ -2289,7 +2330,8 @@
       "visualizerStyle": "Estilo do visualizador",
       "updateRate": "Atualizações por minuto",
       "perMinute": "/min",
-      "showVisualizer": "Mostrar visualizador"
+      "showVisualizer": "Mostrar visualizador",
+      "muted": "Silenciado"
     },
     "align": {
       "left": "Esquerda",
@@ -2448,7 +2490,8 @@
       "status_log": "Log: {path}",
       "repairing_links": "Reparando os links de comandos do Serpantinum. Pode ser necessária permissão de administrador.",
       "links_repaired": "Links de comandos reparados.",
-      "repair_failed": "Não foi possível reparar os links de comandos."
+      "repair_failed": "Não foi possível reparar os links de comandos.",
+      "requirements_missing": "O Serpantinum {version} ainda precisa de componentes do sistema que não foram instalados. Verifique os avisos acima e execute serpantinum update novamente."
     }
   },
   "daemon": {
@@ -2729,6 +2772,9 @@
       "sudo_cancelled": "A autenticação de administrador falhou ou foi cancelada.",
       "lock_failed": "Não foi possível obter o bloqueio de atualização.",
       "system_done": "Etapas de atualização do sistema concluídas."
+    },
+    "service": {
+      "network_conflict": "Ignorando a configuração do NetworkManager porque outro serviço de rede já está ativo ou ativado ({services})."
     }
   },
   "datetime": {
@@ -2890,11 +2936,11 @@
     "title": "Novidades",
     "exit": "Sair",
     "notes": {
-      "wellbeing_widget": "Widget de área de trabalho Bem-estar com variantes padrão, compacta, circular e semanal",
-      "weather_widget": "Visual Material para o clima e widget de clima completo renovado",
-      "christmas": "Decorações de Natal no calendário, no tempo ativo e no widget de música com capa",
-      "lockscreen_editor": "Editor da tela de bloqueio: duplicar, opacidade só do fundo e mover com as setas",
-      "preset_fonts": "Predefinições da comunidade agora incluem sua fonte quando o Serpantinum não a traz"
+      "prism_focus": "Novo visual Prism para o módulo de foco",
+      "preset_leaderboard": "Ranking de autores de presets, ordenado por downloads, curtidas ou tendências",
+      "dock_reorder": "Arraste para reordenar apps no dock da barra",
+      "gallery_drag": "Rolagem por arrasto no seletor de papéis de parede em galeria",
+      "performance": "Melhorias de desempenho: menos uso de CPU e memória em todo o shell"
     }
   }
 }

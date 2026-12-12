@@ -393,6 +393,10 @@
       "auto_update": {
         "title": "Avtomatik yeniləmələr",
         "desc": "Yeniləmələri arxa planda yüklə və qabıq yenidən başladıqda quraşdır"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Bluetooth qoşalaşdırma agenti",
+        "desc": "Bluetooth qoşalaşdırma sorğularını və keçid kodlarını təsdiqləmək üçün bildirişlər göstər"
       }
     },
     "display": {
@@ -568,7 +572,8 @@
         "clock": "Saat",
         "notifications": "Bildirişlər",
         "usage": "Sistem istifadəsi",
-        "microphone": "Mikrofon"
+        "microphone": "Mikrofon",
+        "dock": "Tətbiq rəfi"
       },
       "position": {
         "title": "Zolağın mövqeyi",
@@ -976,6 +981,25 @@
           "title": "Faizi göstər",
           "desc": "Mikrofonun səs səviyyəsini faizlə göstər"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "Tətbiqlər",
+          "desc": "Panel tətbiq rəfində göstərilən tətbiqləri əlavə edin, silin və ya yenidən sıralayın",
+          "empty": "Panel tətbiq rəfinə heç bir tətbiq əlavə edilməyib"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Diqqət üslubu",
+          "desc": "Aktiv pəncərə modulunun vizual görünüşünü seçin",
+          "name": {
+            "default": "Standart",
+            "prism": "Prizma"
+          },
+          "default": "Aktiv pəncərə başlığı ilə ulduz nişanı düyməsi",
+          "prism": "Spektral parıltı və sınma dalğalı şüşə kapsul"
+        }
       }
     },
     "theme": {
@@ -1172,6 +1196,7 @@
     },
     "file_picker": {
       "title": "Şəkil seç",
+      "video_title": "Video seçin",
       "input_placeholder": "Axtar...",
       "not_found": "Fayl tapılmadı",
       "no_file_selected": "Fayl seçilməyib",
@@ -1180,6 +1205,7 @@
         "home": "Ev qovluğu",
         "downloads": "Endirilənlər",
         "pictures": "Şəkillər",
+        "videos": "Videolar",
         "music": "Musiqi",
         "documents": "Sənədlər"
       },
@@ -1850,6 +1876,20 @@
       "unpair": "Cütləşdirməni ləğv et",
       "scan": "Axtar",
       "sign_in": "Daxil ol"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "{name} ilə qoşalaşdırılsın?",
+        "confirm_body": "{code} kodunun {name} cihazında göstərilən kodla eyni olduğunu təsdiqləyin",
+        "authorize_body": "{name} cihazının bu kompüterlə qoşalaşmasına icazə verilsin?",
+        "service_title": "{name} cihazının qoşulmasına icazə verilsin?",
+        "service_body": "{name} bir Bluetooth xidmətinə giriş istəyir",
+        "display_title": "{name} ilə qoşalaşdırma",
+        "type_code": "{name} cihazında {code} kodunu daxil edin",
+        "pin_unsupported": "{name} üçün PIN kodu lazımdır. Onu bluetoothctl ilə qoşalaşdırın",
+        "accept": "Qəbul et",
+        "reject": "Rədd et"
+      }
     }
   },
   "notifications": {
@@ -2211,6 +2251,7 @@
       "music": "Musiqi",
       "weather": "Hava",
       "image": "Şəkil",
+      "video": "Video",
       "visualizer": "Səs görüntüləyicisi",
       "user": "İstifadəçi",
       "usage": "İstifadə",
@@ -2289,7 +2330,8 @@
       "visualizerStyle": "Vizuallaşdırıcı üslubu",
       "updateRate": "Dəqiqədə yeniləmə",
       "perMinute": "/dəq",
-      "showVisualizer": "Vizualizatoru göstər"
+      "showVisualizer": "Vizualizatoru göstər",
+      "muted": "Səssiz"
     },
     "align": {
       "left": "Sol",
@@ -2448,7 +2490,8 @@
       "status_log": "Jurnal: {path}",
       "repairing_links": "Serpantinum əmr keçidləri bərpa olunur. Administrator icazəsi tələb oluna bilər.",
       "links_repaired": "Əmr keçidləri bərpa olundu.",
-      "repair_failed": "Əmr keçidləri bərpa oluna bilmədi."
+      "repair_failed": "Əmr keçidləri bərpa oluna bilmədi.",
+      "requirements_missing": "Serpantinum {version} üçün quraşdırılmayan sistem komponentləri hələ də lazımdır. Yuxarıdakı xəbərdarlıqları yoxlayın və serpantinum update əmrini yenidən işə salın."
     }
   },
   "daemon": {
@@ -2729,6 +2772,9 @@
       "sudo_cancelled": "Administrator təsdiqi uğursuz oldu və ya ləğv edildi.",
       "lock_failed": "Yeniləmə kilidi əldə edilə bilmədi.",
       "system_done": "Sistem yeniləmə addımları tamamlandı."
+    },
+    "service": {
+      "network_conflict": "Başqa bir şəbəkə xidməti artıq aktiv və ya aktivləşdirilmiş olduğu üçün NetworkManager quraşdırılması ötürülür ({services})."
     }
   },
   "datetime": {
@@ -2890,11 +2936,11 @@
     "title": "Yeniliklər",
     "exit": "Çıx",
     "notes": {
-      "wellbeing_widget": "Standart, kompakt, dairə və həftə variantları ilə Rəqəmsal rifah masaüstü vidceti",
-      "weather_widget": "Material hava görünüşü və yenilənmiş tam hava vidceti",
-      "christmas": "Təqvim, iş vaxtı və üzlüklü musiqi vidcetlərində Milad bəzəkləri",
-      "lockscreen_editor": "Kilid ekranı redaktoru: dublikat, yalnız fonun şəffaflığı və ox düymələri ilə sürüşdürmə",
-      "preset_fonts": "İcma presetləri artıq Serpantinum-da olmayan şriftlərini də özləri ilə gətirir"
+      "prism_focus": "Fokus modulu üçün yeni Prism görünüşü",
+      "preset_leaderboard": "Yükləmə, bəyənmə və ya trendə görə sıralanan preset müəllifləri reytinqi",
+      "dock_reorder": "Panel dokundakı tətbiqləri sürükləyərək yenidən sıralayın",
+      "gallery_drag": "Qalereya divar kağızı seçicisində sürükləyərək sürüşdürmə",
+      "performance": "Performans təkmilləşdirmələri: bütün qabıqda daha az CPU və yaddaş istifadəsi"
     }
   }
 }

@@ -393,6 +393,10 @@
       "auto_update": {
         "title": "自动更新",
         "desc": "在后台下载更新并在桌面重启时自动安装"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Bluetooth 配对代理",
+        "desc": "显示通知以确认 Bluetooth 配对请求和配对码"
       }
     },
     "display": {
@@ -568,7 +572,8 @@
         "clock": "时钟",
         "notifications": "通知",
         "usage": "系统使用情况",
-        "microphone": "麦克风"
+        "microphone": "麦克风",
+        "dock": "程序坞"
       },
       "position": {
         "title": "顶栏位置",
@@ -976,6 +981,25 @@
           "title": "显示百分比",
           "desc": "显示麦克风音量百分比"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "应用程序",
+          "desc": "添加、移除或重新排序状态栏程序坞中显示的应用",
+          "empty": "未配置状态栏程序坞应用"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "当前窗口样式",
+          "desc": "选择活动窗口模块的视觉外观",
+          "name": {
+            "default": "默认",
+            "prism": "棱镜"
+          },
+          "default": "星形图标按钮与当前活动窗口标题",
+          "prism": "带有光谱焦散与折射光波的二向色玻璃胶囊"
+        }
       }
     },
     "theme": {
@@ -1172,6 +1196,7 @@
     },
     "file_picker": {
       "title": "选择图片",
+      "video_title": "选择视频",
       "input_placeholder": "搜索...",
       "not_found": "未找到文件",
       "no_file_selected": "未选择文件",
@@ -1180,6 +1205,7 @@
         "home": "主目录",
         "downloads": "下载",
         "pictures": "图片",
+        "videos": "视频",
         "music": "音乐",
         "documents": "文档"
       },
@@ -1850,6 +1876,20 @@
       "unpair": "取消配对",
       "scan": "扫描",
       "sign_in": "登录"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "要与 {name} 配对吗？",
+        "confirm_body": "确认配对码 {code} 与 {name} 上显示的一致",
+        "authorize_body": "允许 {name} 与此电脑配对吗？",
+        "service_title": "允许 {name} 连接吗？",
+        "service_body": "{name} 请求访问一项 Bluetooth 服务",
+        "display_title": "与 {name} 配对",
+        "type_code": "在 {name} 上输入 {code}",
+        "pin_unsupported": "{name} 需要输入 PIN 码，请使用 bluetoothctl 配对",
+        "accept": "接受",
+        "reject": "拒绝"
+      }
     }
   },
   "notifications": {
@@ -2211,6 +2251,7 @@
       "music": "音乐",
       "weather": "天气",
       "image": "图片",
+      "video": "视频",
       "visualizer": "可视化器",
       "user": "用户",
       "usage": "占用率",
@@ -2289,7 +2330,8 @@
       "visualizerStyle": "可视化器样式",
       "updateRate": "每分钟更新次数",
       "perMinute": "/分",
-      "showVisualizer": "显示可视化"
+      "showVisualizer": "显示可视化",
+      "muted": "静音"
     },
     "align": {
       "left": "靠左",
@@ -2448,7 +2490,8 @@
       "status_log": "日志: {path}",
       "repairing_links": "正在修复 Serpantinum 命令链接，可能需要管理员权限。",
       "links_repaired": "命令链接已修复。",
-      "repair_failed": "无法修复命令链接。"
+      "repair_failed": "无法修复命令链接。",
+      "requirements_missing": "Serpantinum {version} 仍需要未能安装的系统组件。请查看上方的警告，然后重新运行 serpantinum update。"
     }
   },
   "daemon": {
@@ -2729,6 +2772,9 @@
       "sudo_cancelled": "管理员验证失败或已取消。",
       "lock_failed": "无法获取更新锁。",
       "system_done": "系统更新步骤已完成。"
+    },
+    "service": {
+      "network_conflict": "检测到其他网络服务已处于活动或启用状态 ({services})，跳过 NetworkManager 配置。"
     }
   },
   "datetime": {
@@ -2890,11 +2936,11 @@
     "title": "新功能",
     "exit": "退出",
     "notes": {
-      "wellbeing_widget": "数字健康桌面小部件，提供默认、紧凑、圆形和周视图样式",
-      "weather_widget": "Material 风格天气界面和重新设计的完整天气小部件",
-      "christmas": "日历、运行时间和封面音乐小部件的圣诞装饰",
-      "lockscreen_editor": "锁屏编辑器：复制、仅背景不透明度以及方向键微调",
-      "preset_fonts": "社区预设现在会附带 Serpantinum 未内置的字体"
+      "prism_focus": "专注模块新增 Prism 外观",
+      "preset_leaderboard": "预设作者排行榜，可按下载量、点赞数或热度排序",
+      "dock_reorder": "拖动以重新排列栏 Dock 中的应用",
+      "gallery_drag": "图库壁纸选择器支持拖动滚动",
+      "performance": "性能改进：降低整个 Shell 的 CPU 和内存占用"
     }
   }
 }

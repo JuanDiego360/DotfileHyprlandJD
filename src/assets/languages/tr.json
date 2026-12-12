@@ -393,6 +393,10 @@
       "auto_update": {
         "title": "Otomatik güncellemeler",
         "desc": "Güncellemeleri arka planda indir ve kabuk yeniden başladığında kur"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Bluetooth eşleştirme aracısı",
+        "desc": "Bluetooth eşleştirme isteklerini ve geçiş kodlarını onaylamak için bildirim göster"
       }
     },
     "display": {
@@ -568,7 +572,8 @@
         "clock": "Saat",
         "notifications": "Bildirimler",
         "usage": "Sistem kullanımı",
-        "microphone": "Mikrofon"
+        "microphone": "Mikrofon",
+        "dock": "Dock"
       },
       "position": {
         "title": "Çubuk konumu",
@@ -976,6 +981,25 @@
           "title": "Yüzdeyi göster",
           "desc": "Mikrofon ses seviyesini yüzde olarak göster"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "Uygulamalar",
+          "desc": "Çubuk dock üzerinde gösterilen uygulamaları ekleyin, kaldırın veya sıralayın",
+          "empty": "Çubuk dock için yapılandırılmış uygulama yok"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Odak stili",
+          "desc": "Etkin pencere modülünün görsel görünümünü seçin",
+          "name": {
+            "default": "Varsayılan",
+            "prism": "Prizma"
+          },
+          "default": "Etkin pencere başlığıyla yıldız simgesi düğmesi",
+          "prism": "Spektral kostikler ve kırılma dalgalı dikroik cam kapsül"
+        }
       }
     },
     "theme": {
@@ -1172,6 +1196,7 @@
     },
     "file_picker": {
       "title": "Görsel seçin",
+      "video_title": "Video seç",
       "input_placeholder": "Ara...",
       "not_found": "Dosya bulunamadı",
       "no_file_selected": "Dosya seçilmedi",
@@ -1180,6 +1205,7 @@
         "home": "Ev",
         "downloads": "İndirilenler",
         "pictures": "Resimler",
+        "videos": "Videolar",
         "music": "Müzik",
         "documents": "Belgeler"
       },
@@ -1850,6 +1876,20 @@
       "unpair": "Eşleşmeyi kaldır",
       "scan": "Tara",
       "sign_in": "Oturum aç"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "{name} ile eşleştirilsin mi?",
+        "confirm_body": "{code} kodunun {name} üzerinde gösterilen kodla eşleştiğini onaylayın",
+        "authorize_body": "{name} cihazının bu bilgisayarla eşleşmesine izin verilsin mi?",
+        "service_title": "{name} cihazının bağlanmasına izin verilsin mi?",
+        "service_body": "{name} bir Bluetooth hizmetine erişmek istiyor",
+        "display_title": "{name} ile eşleştir",
+        "type_code": "{name} üzerinde {code} kodunu yazın",
+        "pin_unsupported": "{name} bir PIN kodu gerektiriyor. bluetoothctl kullanarak eşleştirin",
+        "accept": "Kabul et",
+        "reject": "Reddet"
+      }
     }
   },
   "notifications": {
@@ -2211,6 +2251,7 @@
       "music": "Müzik",
       "weather": "Hava Durumu",
       "image": "Görsel",
+      "video": "Video",
       "visualizer": "Görselleştirici",
       "user": "Kullanıcı",
       "usage": "Kullanım",
@@ -2289,7 +2330,8 @@
       "visualizerStyle": "Görselleştirici stili",
       "updateRate": "Dakikadaki güncelleme",
       "perMinute": "/dk",
-      "showVisualizer": "Görselleştiriciyi göster"
+      "showVisualizer": "Görselleştiriciyi göster",
+      "muted": "Sessiz"
     },
     "align": {
       "left": "Sol",
@@ -2448,7 +2490,8 @@
       "status_log": "Günlük: {path}",
       "repairing_links": "Serpantinum komut bağlantıları onarılıyor. Yönetici izni gerekebilir.",
       "links_repaired": "Komut bağlantıları onarıldı.",
-      "repair_failed": "Komut bağlantıları onarılamadı."
+      "repair_failed": "Komut bağlantıları onarılamadı.",
+      "requirements_missing": "Serpantinum {version} hâlâ yüklenemeyen sistem bileşenlerine ihtiyaç duyuyor. Yukarıdaki uyarıları kontrol edin ve serpantinum update komutunu yeniden çalıştırın."
     }
   },
   "daemon": {
@@ -2729,6 +2772,9 @@
       "sudo_cancelled": "Yönetici kimlik doğrulaması başarısız oldu veya iptal edildi.",
       "lock_failed": "Güncelleme kilidi alınamadı.",
       "system_done": "Sistem güncelleme adımları tamamlandı."
+    },
+    "service": {
+      "network_conflict": "Başka bir ağ hizmeti zaten etkin veya etkinleştirilmiş olduğundan NetworkManager kurulumu atlanıyor ({services})."
     }
   },
   "datetime": {
@@ -2890,11 +2936,11 @@
     "title": "Yenilikler",
     "exit": "Çık",
     "notes": {
-      "wellbeing_widget": "Varsayılan, kompakt, daire ve hafta türleriyle Dijital Denge masaüstü widget'ı",
-      "weather_widget": "Material hava durumu görünümü ve yenilenen tam hava durumu widget'ı",
-      "christmas": "Takvim, çalışma süresi ve kapaklı müzik widget'larında yılbaşı süsleri",
-      "lockscreen_editor": "Kilit ekranı düzenleyicisi: çoğaltma, yalnızca arka plan opaklığı ve ok tuşlarıyla kaydırma",
-      "preset_fonts": "Topluluk ön ayarları artık Serpantinum'da olmayan yazı tiplerini de içeriyor"
+      "prism_focus": "Odak modülü için yeni Prism görünümü",
+      "preset_leaderboard": "İndirme, beğeni veya trende göre sıralanan hazır ayar yazarları sıralaması",
+      "dock_reorder": "Çubuk dock'undaki uygulamaları sürükleyerek yeniden sıralayın",
+      "gallery_drag": "Galeri duvar kâğıdı seçicide sürükleyerek kaydırma",
+      "performance": "Performans iyileştirmeleri: tüm kabukta daha az CPU ve bellek kullanımı"
     }
   }
 }

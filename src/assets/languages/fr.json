@@ -393,6 +393,10 @@
       "auto_update": {
         "title": "Mises à jour automatiques",
         "desc": "Télécharger les mises à jour en arrière-plan et les installer au redémarrage du shell"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Agent d'association Bluetooth",
+        "desc": "Afficher des notifications pour confirmer les demandes d'association et codes Bluetooth"
       }
     },
     "display": {
@@ -568,7 +572,8 @@
         "clock": "Horloge",
         "notifications": "Notifications",
         "usage": "Utilisation du système",
-        "microphone": "Microphone"
+        "microphone": "Microphone",
+        "dock": "Dock"
       },
       "position": {
         "title": "Position de la barre",
@@ -976,6 +981,25 @@
           "title": "Afficher le pourcentage",
           "desc": "Afficher le pourcentage du volume du microphone"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "Applications",
+          "desc": "Ajouter, supprimer ou réorganiser les applications affichées dans le dock de la barre",
+          "empty": "Aucune application configurée pour le dock de la barre"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Style de fenêtre active",
+          "desc": "Choisissez l'apparence visuelle du module de fenêtre active",
+          "name": {
+            "default": "Par défaut",
+            "prism": "Prisme"
+          },
+          "default": "Bouton icône étoile avec le titre de la fenêtre active",
+          "prism": "Capsule en verre dichroïque à caustiques spectrales et onde de réfraction"
+        }
       }
     },
     "theme": {
@@ -1172,6 +1196,7 @@
     },
     "file_picker": {
       "title": "Choisir une image",
+      "video_title": "Choisir une vidéo",
       "input_placeholder": "Rechercher...",
       "not_found": "Aucun fichier trouvé",
       "no_file_selected": "Aucun fichier sélectionné",
@@ -1180,6 +1205,7 @@
         "home": "Dossier personnel",
         "downloads": "Téléchargements",
         "pictures": "Images",
+        "videos": "Vidéos",
         "music": "Musique",
         "documents": "Documents"
       },
@@ -1850,6 +1876,20 @@
       "unpair": "Dissocier",
       "scan": "Analyser",
       "sign_in": "Se connecter"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "Associer {name} ?",
+        "confirm_body": "Confirmer que le code {code} correspond à celui affiché sur {name}",
+        "authorize_body": "Autoriser {name} à s'associer à cet ordinateur ?",
+        "service_title": "Autoriser {name} à se connecter ?",
+        "service_body": "{name} souhaite accéder à un service Bluetooth",
+        "display_title": "Associer {name}",
+        "type_code": "Saisir {code} sur {name}",
+        "pin_unsupported": "{name} nécessite un code PIN. Associez-le avec bluetoothctl",
+        "accept": "Accepter",
+        "reject": "Refuser"
+      }
     }
   },
   "notifications": {
@@ -2211,6 +2251,7 @@
       "music": "Musique",
       "weather": "Météo",
       "image": "Image",
+      "video": "Vidéo",
       "visualizer": "Visualiseur",
       "user": "Utilisateur",
       "usage": "Utilisation",
@@ -2289,7 +2330,8 @@
       "visualizerStyle": "Style du visualiseur",
       "updateRate": "Mises à jour par minute",
       "perMinute": "/min",
-      "showVisualizer": "Afficher le visualiseur"
+      "showVisualizer": "Afficher le visualiseur",
+      "muted": "Muet"
     },
     "align": {
       "left": "Gauche",
@@ -2448,7 +2490,8 @@
       "status_log": "Journal : {path}",
       "repairing_links": "Réparation des liens de commandes de Serpantinum. Une autorisation administrateur peut être nécessaire.",
       "links_repaired": "Liens de commandes réparés.",
-      "repair_failed": "Impossible de réparer les liens de commandes."
+      "repair_failed": "Impossible de réparer les liens de commandes.",
+      "requirements_missing": "Serpantinum {version} a encore besoin de composants système qui n'ont pas pu être installés. Vérifiez les avertissements ci-dessus, puis relancez serpantinum update."
     }
   },
   "daemon": {
@@ -2729,6 +2772,9 @@
       "sudo_cancelled": "L'authentification administrateur a échoué ou a été annulée.",
       "lock_failed": "Impossible d'acquérir le verrou de mise à jour.",
       "system_done": "Étapes système de mise à jour terminées."
+    },
+    "service": {
+      "network_conflict": "Configuration de NetworkManager ignorée car un autre service réseau est déjà actif ou activé ({services})."
     }
   },
   "datetime": {
@@ -2890,11 +2936,11 @@
     "title": "Nouveautés",
     "exit": "Quitter",
     "notes": {
-      "wellbeing_widget": "Widget de bureau Bien-être avec variantes par défaut, compacte, cercle et semaine",
-      "weather_widget": "Affichage météo Material et widget météo complet redessiné",
-      "christmas": "Décorations de Noël sur le calendrier, le temps de fonctionnement et le widget musique avec pochette",
-      "lockscreen_editor": "Éditeur d'écran de verrouillage : duplication, opacité du fond seul et déplacement aux flèches",
-      "preset_fonts": "Les préréglages de la communauté incluent désormais leur police quand Serpantinum ne la fournit pas"
+      "prism_focus": "Nouveau style Prism pour le module de focus",
+      "preset_leaderboard": "Classement des auteurs de presets, trié par téléchargements, j'aime ou tendances",
+      "dock_reorder": "Glisser pour réorganiser les applications du dock de la barre",
+      "gallery_drag": "Défilement par glisser dans le sélecteur de fonds d'écran en galerie",
+      "performance": "Améliorations des performances : moins de CPU et de mémoire utilisés dans tout le shell"
     }
   }
 }

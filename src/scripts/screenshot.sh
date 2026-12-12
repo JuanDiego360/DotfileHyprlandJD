@@ -54,16 +54,60 @@ done
 is_zero_volume() {
     [[ "$1" =~ ^-?[0-9]*\.?[0-9]+$ ]] && awk -v v="$1" 'BEGIN { exit !(v + 0 <= 0) }'
 }
+
+xdg_user_dir() {
+    local kind="$1"
+    local fallback="$2"
+    local var="XDG_${kind}_DIR"
+    local dir="${!var:-}"
+    local line=""
+
+    if [ -z "$dir" ] && command -v xdg-user-dir &>/dev/null; then
+        dir="$(xdg-user-dir "$kind" 2>/dev/null)"
+    fi
+
+    if [ -z "${dir%/}" ] || [ "${dir%/}" = "$HOME" ]; then
+        local dirs_file="${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs"
+        if [ -f "$dirs_file" ]; then
+            line="$(grep -m1 "^[[:space:]]*${var}[[:space:]]*=" "$dirs_file" 2>/dev/null || true)"
+        fi
+        if [ -n "$line" ]; then
+            dir="${line#*=}"
+            dir="${dir#\"}"
+            dir="${dir%\"}"
+            dir="${dir//\$\{HOME\}/$HOME}"
+            dir="${dir//\$HOME/$HOME}"
+        fi
+    fi
+
+    # xdg-user-dirs writes "$HOME/" when the Videos folder is disabled, and an
+    # explicitly set XDG_VIDEOS_DIR may also carry a trailing slash. Normalize
+    # it so both are treated as HOME and fall back to the usable folder.
+    dir="${dir%/}"
+
+    if [ -z "$dir" ] || [ "$dir" = "$HOME" ]; then
+        dir="$HOME/$fallback"
+    fi
+
+    printf '%s\n' "$dir"
+}
+
 if [ "$VIDEO_BACKEND" = "wf-recorder" ]; then
     is_zero_volume "$DESK_VOL" && DESK_MUTE="true"
     is_zero_volume "$MIC_VOL" && MIC_MUTE="true"
 fi
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
-source "$SCRIPT_DIR/caching.sh"
-source "$SCRIPT_DIR/i18n.sh"
+if [ -n "${SERPANTINUM_DIR:-}" ] && [ -f "$SERPANTINUM_DIR/scripts/caching.sh" ]; then
+    SCRIPT_DIR="$SERPANTINUM_DIR/scripts"
+elif [[ "${BASH_SOURCE[0]}" == /* && ! -L "${BASH_SOURCE[0]}" ]]; then
+    SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+else
+    SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+fi
+QS_CACHE_FAST=1 source "$SCRIPT_DIR/caching.sh"
 source "$SCRIPT_DIR/config.sh"
+source "$SCRIPT_DIR/i18n.sh"
 [ "${SERPANTINUM_SET_RHI_BACKEND:-}" = "1" ] && unset QSG_RHI_BACKEND SERPANTINUM_SET_RHI_BACKEND
 [ "${SERPANTINUM_SET_VK_DISABLE:-}" = "1" ] && unset VK_LOADER_DRIVERS_DISABLE SERPANTINUM_SET_VK_DISABLE
 qs_ensure_cache "screenshot"
@@ -214,11 +258,23 @@ if [ "$COLOR_PICKER_MODE" = true ]; then
     exec quickshell ${MAIN_QML:+-p "$MAIN_QML"} ipc call screenshotOverlay colorPicker "$FREEZE_IMG" "$TARGET_MON"
 fi
 
-CACHE_DIR="$QS_CACHE_RECORDING"
-SAVE_DIR="$(get_setting "screenshotDir" "")"
-[ -z "$SAVE_DIR" ] && SAVE_DIR="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
-RECORD_DIR="${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
-mkdir -p "$SAVE_DIR" "$RECORD_DIR"
+if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${QS_RUN_RECORDING:-}" ]; then
+    CACHE_DIR="$QS_RUN_RECORDING"
+else
+    CACHE_DIR="$QS_CACHE_RECORDING"
+fi
+[[ -d "$CACHE_DIR" ]] || mkdir -p "$CACHE_DIR"
+
+resolve_save_dir() {
+    SAVE_DIR="$(get_setting "screenshotDir" "")"
+    [ -z "$SAVE_DIR" ] && SAVE_DIR="$(xdg_user_dir PICTURES Pictures)/Screenshots"
+    [[ -d "$SAVE_DIR" ]] || mkdir -p "$SAVE_DIR"
+}
+
+resolve_record_dir() {
+    RECORD_DIR="$(xdg_user_dir VIDEOS Videos)/Recordings"
+    [[ -d "$RECORD_DIR" ]] || mkdir -p "$RECORD_DIR"
+}
 
 REQUIRED_CMDS=("grim" "wl-copy" "quickshell")
 [ "$EDIT_MODE" = true ] && REQUIRED_CMDS+=("satty")
@@ -267,7 +323,9 @@ if [ -f "$CACHE_DIR/rec_pid" ]; then
         kill -9 "$REC_PID" 2>/dev/null
         
         if [ -f "$FINAL_FILE" ]; then
+            resolve_record_dir
             (
+                find "$QS_RUN_SCREENSHOT" -maxdepth 1 -name 'thumb_*.png' -mmin +10 -delete 2>/dev/null
                 VIDEO_THUMB="$QS_RUN_SCREENSHOT/thumb_$$.png"
                 if command -v ffmpeg &> /dev/null; then
                     ffmpeg -ss 00:00:00.500 -i "$FINAL_FILE" -vframes 1 "$VIDEO_THUMB" -y &>/dev/null
@@ -279,15 +337,7 @@ if [ -f "$CACHE_DIR/rec_pid" ]; then
                 notif_action="$(t "screenshot.notifications.open_folder")"
                 notif_title="$(t "screenshot.notifications.recording_saved_title")"
                 notif_body="$(t "screenshot.notifications.recording_saved_body" "file=$(basename "$FINAL_FILE")" "folder=$RECORD_DIR")"
-                ACTION=$(serpantinum-core notify --app "$notif_app" --icon "$NOTIF_ICON" --action "default=$notif_action" -- "$notif_title" "$notif_body")
-                rm -f "$VIDEO_THUMB"
-                if [ "$ACTION" = "default" ]; then
-                    if command -v ski &> /dev/null; then
-                        ski "$RECORD_DIR"
-                    else
-                        xdg-open "$RECORD_DIR"
-                    fi
-                fi
+                serpantinum-core notify --no-wait --app "$notif_app" --icon "$NOTIF_ICON" --action "open-folder:$(jq -rn --arg p "$RECORD_DIR" '$p | @uri')=$notif_action" -- "$notif_title" "$notif_body"
             ) &
         else
             notif_app="$(t "screenshot.notifications.recorder_app_name")"
@@ -624,23 +674,21 @@ if [ "$OCR_MODE" = true ]; then
         printf '%s' "$OCR_TEXT" | wl-copy
         notif_preview=$(printf '%s' "${OCR_TEXT:0:200}" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
         if [ "$OCR_CONF" -lt 65 ]; then
-            ACTION=$(serpantinum-core notify --app "$notif_app" --action "default=$notif_action" -- "$(t "screenshot.notifications.ocr_uncertain_title")" "$notif_hint"$'\n'"$notif_preview")
+            serpantinum-core notify --no-wait --app "$notif_app" --action "open-settings:screenshot=$notif_action" -- "$(t "screenshot.notifications.ocr_uncertain_title")" "$notif_hint"$'\n'"$notif_preview"
         else
             serpantinum-core notify --app "$notif_app" -- "$(t "screenshot.notifications.ocr_copied_title")" "$notif_preview"
         fi
     else
-        ACTION=$(serpantinum-core notify --app "$notif_app" --action "default=$notif_action" -- "$(t "screenshot.notifications.ocr_empty_title")" "$(t "screenshot.notifications.ocr_empty_body") $notif_hint")
+        serpantinum-core notify --no-wait --app "$notif_app" --action "open-settings:screenshot=$notif_action" -- "$(t "screenshot.notifications.ocr_empty_title")" "$(t "screenshot.notifications.ocr_empty_body") $notif_hint"
     fi
-    [ "$ACTION" = "default" ] && bash "$SCRIPT_DIR/qs_manager.sh" open settings screenshot
     exit 0
 fi
 
-time=$(date +'%Y-%m-%d-%H%M%S')
-FILENAME="$SAVE_DIR/Screenshot_$time.png"
-VID_FILENAME="$RECORD_DIR/Recording_$time.mp4"
-
 if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
     if [ "$RECORD_MODE" = true ]; then
+        resolve_record_dir
+        time=$(date +'%Y-%m-%d-%H%M%S')
+        VID_FILENAME="$RECORD_DIR/Recording_$time.mp4"
         if [ "$VIDEO_BACKEND" = "wf-recorder" ]; then
             WF_ARGS=(-f "$VID_FILENAME")
             if [ -n "$GEOMETRY" ]; then
@@ -761,6 +809,10 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
         grim -l 0 "$TMP_SCREENSHOT"
     fi
 
+    resolve_save_dir
+    time=$(date +'%Y-%m-%d-%H%M%S')
+    FILENAME="$SAVE_DIR/Screenshot_$time.png"
+
     if [ "$EDIT_MODE" = true ]; then
         GSK_RENDERER=gl satty --filename "$TMP_SCREENSHOT" --output-filename "$FILENAME" --init-tool brush --copy-command "wl-copy --type image/png"
     else
@@ -771,20 +823,11 @@ if [ "$FULL_MODE" = true ] || [ -n "$GEOMETRY" ]; then
 
     if [ -s "$FILENAME" ]; then
         wl-copy --type image/png < "$FILENAME"
-        (
-            notif_app="$(t "screenshot.notifications.screenshot_app_name")"
-            notif_action="$(t "screenshot.notifications.open_folder")"
-            notif_title="$(t "screenshot.notifications.screenshot_saved_title")"
-            notif_body="$(t "screenshot.notifications.screenshot_saved_body" "file=Screenshot_$time.png" "folder=$SAVE_DIR")"
-            ACTION=$(serpantinum-core notify --app "$notif_app" --icon "$FILENAME" --action "default=$notif_action" -- "$notif_title" "$notif_body")
-            if [ "$ACTION" = "default" ]; then
-                if command -v ski &> /dev/null; then
-                    ski "$SAVE_DIR"
-                else
-                    xdg-open "$SAVE_DIR"
-                fi
-            fi
-        ) &
+        notif_app="$(t "screenshot.notifications.screenshot_app_name")"
+        notif_action="$(t "screenshot.notifications.open_folder")"
+        notif_title="$(t "screenshot.notifications.screenshot_saved_title")"
+        notif_body="$(t "screenshot.notifications.screenshot_saved_body" "file=Screenshot_$time.png" "folder=$SAVE_DIR")"
+        serpantinum-core notify --no-wait --app "$notif_app" --icon "$FILENAME" --action "open-folder:$(jq -rn --arg p "$SAVE_DIR" '$p | @uri')=$notif_action" -- "$notif_title" "$notif_body"
     fi
     exit 0
 fi

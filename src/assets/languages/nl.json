@@ -393,6 +393,10 @@
       "auto_update": {
         "title": "Automatische updates",
         "desc": "Updates op de achtergrond downloaden en installeren bij het herstarten van de shell"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Bluetooth-koppelingsagent",
+        "desc": "Meldingen tonen om Bluetooth-koppelingsverzoeken en toegangscodes te bevestigen"
       }
     },
     "display": {
@@ -568,7 +572,8 @@
         "clock": "Klok",
         "notifications": "Meldingen",
         "usage": "Systeemgebruik",
-        "microphone": "Microfoon"
+        "microphone": "Microfoon",
+        "dock": "Dock"
       },
       "position": {
         "title": "Positie van balk",
@@ -976,6 +981,25 @@
           "title": "Percentage tonen",
           "desc": "Microfoonvolume als percentage tonen"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "Applicaties",
+          "desc": "Applicaties in het balk-dock toevoegen, verwijderen of herordenen",
+          "empty": "Geen applicaties geconfigureerd voor het balk-dock"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Focusstijl",
+          "desc": "Kies het uiterlijk van de actieve venstermodule",
+          "name": {
+            "default": "Standaard",
+            "prism": "Prisma"
+          },
+          "default": "Sterpictogramknop met de titel van het actieve venster",
+          "prism": "Dichroïsche glazen capsule met spectrale caustics en brekingsgolf"
+        }
       }
     },
     "theme": {
@@ -1172,6 +1196,7 @@
     },
     "file_picker": {
       "title": "Afbeelding kiezen",
+      "video_title": "Video kiezen",
       "input_placeholder": "Zoeken...",
       "not_found": "Geen bestanden gevonden",
       "no_file_selected": "Geen bestand geselecteerd",
@@ -1180,6 +1205,7 @@
         "home": "Persoonlijke map",
         "downloads": "Downloads",
         "pictures": "Afbeeldingen",
+        "videos": "Video's",
         "music": "Muziek",
         "documents": "Documenten"
       },
@@ -1850,6 +1876,20 @@
       "unpair": "Ontkoppelen",
       "scan": "Scannen",
       "sign_in": "Inloggen"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "Koppelen met {name}?",
+        "confirm_body": "Bevestig dat de code {code} overeenkomt met wat op {name} wordt getoond",
+        "authorize_body": "{name} toestaan om met deze computer te koppelen?",
+        "service_title": "{name} toestaan om verbinding te maken?",
+        "service_body": "{name} wil toegang tot een Bluetooth-service",
+        "display_title": "Koppelen met {name}",
+        "type_code": "Typ {code} op {name}",
+        "pin_unsupported": "{name} vereist een pincode. Koppel dit apparaat met bluetoothctl",
+        "accept": "Accepteren",
+        "reject": "Weigeren"
+      }
     }
   },
   "notifications": {
@@ -2211,6 +2251,7 @@
       "music": "Muziek",
       "weather": "Weer",
       "image": "Afbeelding",
+      "video": "Video",
       "visualizer": "Visualisator",
       "user": "Gebruiker",
       "usage": "Gebruik",
@@ -2289,7 +2330,8 @@
       "visualizerStyle": "Visualizerstijl",
       "updateRate": "Updates per minuut",
       "perMinute": "/min",
-      "showVisualizer": "Visualizer tonen"
+      "showVisualizer": "Visualizer tonen",
+      "muted": "Gedempt"
     },
     "align": {
       "left": "Links",
@@ -2448,7 +2490,8 @@
       "status_log": "Logboek: {path}",
       "repairing_links": "Opdrachtkoppelingen van Serpantinum worden hersteld. Mogelijk zijn beheerdersrechten nodig.",
       "links_repaired": "Opdrachtkoppelingen hersteld.",
-      "repair_failed": "Kan de opdrachtkoppelingen niet herstellen."
+      "repair_failed": "Kan de opdrachtkoppelingen niet herstellen.",
+      "requirements_missing": "Serpantinum {version} heeft nog systeemonderdelen nodig die niet zijn geïnstalleerd. Bekijk de waarschuwingen hierboven en voer serpantinum update opnieuw uit."
     }
   },
   "daemon": {
@@ -2729,6 +2772,9 @@
       "sudo_cancelled": "Beheerdersauthenticatie is mislukt of geannuleerd.",
       "lock_failed": "Kan de updatevergrendeling niet verkrijgen.",
       "system_done": "Systeemstappen van de update voltooid."
+    },
+    "service": {
+      "network_conflict": "Instellen van NetworkManager wordt overgeslagen omdat een andere netwerkdienst al actief of ingeschakeld is ({services})."
     }
   },
   "datetime": {
@@ -2890,11 +2936,11 @@
     "title": "Wat is er nieuw",
     "exit": "Afsluiten",
     "notes": {
-      "wellbeing_widget": "Welzijn-bureaubladwidget met standaard-, compacte, cirkel- en weekvariant",
-      "weather_widget": "Material-weerweergave en een vernieuwde volledige weerwidget",
-      "christmas": "Kerstversiering op de kalender-, uptime- en hoesmuziekwidget",
-      "lockscreen_editor": "Vergrendelschermeditor: dupliceren, dekking alleen voor de achtergrond en verschuiven met pijltjestoetsen",
-      "preset_fonts": "Communitypresets bevatten nu hun lettertype als Serpantinum het niet meelevert"
+      "prism_focus": "Nieuwe Prism-stijl voor de focusmodule",
+      "preset_leaderboard": "Ranglijst van preset-auteurs, gesorteerd op downloads, likes of trending",
+      "dock_reorder": "Sleep om apps in het balkdock te herschikken",
+      "gallery_drag": "Sleepscrollen in de galerij-achtergrondkiezer",
+      "performance": "Prestatieverbeteringen: minder CPU- en geheugengebruik in de hele shell"
     }
   }
 }

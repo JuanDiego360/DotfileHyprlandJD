@@ -1,4 +1,5 @@
 import { callback, devLogin, login, logout, me } from "./auth";
+import { listAuthors } from "./authors";
 import { deleteComment, listComments, postComment } from "./comments";
 import { runCron } from "./cron";
 import type { Env } from "./env";
@@ -20,6 +21,7 @@ const routes: [string, RegExp, Handler][] = [
   ["GET", /^\/v1\/tags$/, listTags],
   ["GET", /^\/v1\/fresh$/, listFresh],
   ["GET", /^\/v1\/explore$/, listExplore],
+  ["GET", /^\/v1\/authors$/, listAuthors],
   ["GET", new RegExp(`^/v1/presets/${ID}$`), getPreset],
   ["DELETE", new RegExp(`^/v1/presets/${ID}$`), deletePreset],
   ["POST", new RegExp(`^/v1/presets/${ID}/download$`), recordDownload],
@@ -79,7 +81,14 @@ export default {
       }
     }
     const out = new Response(response.body, response);
-    for (const [key, value] of Object.entries(cors)) out.headers.set(key, value);
+    for (const [key, value] of Object.entries(cors)) {
+      if (key.toLowerCase() === "vary" && out.headers.has("Vary")) {
+        const existing = out.headers.get("Vary")!;
+        if (!existing.toLowerCase().includes(value.toLowerCase())) out.headers.set("Vary", `${existing}, ${value}`);
+      } else {
+        out.headers.set(key, value);
+      }
+    }
     return out;
   },
 

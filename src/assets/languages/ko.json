@@ -393,6 +393,10 @@
       "auto_update": {
         "title": "자동 업데이트",
         "desc": "백그라운드에서 업데이트를 다운로드하고 셸이 재시작될 때 설치합니다"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Bluetooth 페어링 에이전트",
+        "desc": "Bluetooth 페어링 요청과 패스키를 확인하는 알림 표시"
       }
     },
     "display": {
@@ -568,7 +572,8 @@
         "clock": "시계",
         "notifications": "알림",
         "usage": "시스템 사용량",
-        "microphone": "마이크"
+        "microphone": "마이크",
+        "dock": "도크"
       },
       "position": {
         "title": "바 위치",
@@ -976,6 +981,25 @@
           "title": "백분율 표시",
           "desc": "마이크 볼륨 백분율 표시"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "애플리케이션",
+          "desc": "바 도크에 표시되는 애플리케이션을 추가, 제거하거나 순서를 변경합니다",
+          "empty": "바 도크에 구성된 애플리케이션이 없습니다"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "포커스 스타일",
+          "desc": "활성 창 모듈의 시각적 스타일을 선택합니다",
+          "name": {
+            "default": "기본",
+            "prism": "프리즘"
+          },
+          "default": "별 아이콘 버튼과 활성 창 제목",
+          "prism": "스펙트럼 커스틱과 굴절 파동이 흐르는 다이크로익 유리 캡슐"
+        }
       }
     },
     "theme": {
@@ -1172,6 +1196,7 @@
     },
     "file_picker": {
       "title": "이미지 선택",
+      "video_title": "동영상 선택",
       "input_placeholder": "검색...",
       "not_found": "파일을 찾을 수 없습니다",
       "no_file_selected": "선택된 파일 없음",
@@ -1180,6 +1205,7 @@
         "home": "홈",
         "downloads": "다운로드",
         "pictures": "사진",
+        "videos": "동영상",
         "music": "음악",
         "documents": "문서"
       },
@@ -1850,6 +1876,20 @@
       "unpair": "페어링 해제",
       "scan": "검색",
       "sign_in": "로그인"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "{name}와(과) 페어링할까요?",
+        "confirm_body": "코드 {code}이(가) {name}에 표시된 코드와 일치하는지 확인하세요",
+        "authorize_body": "{name}이(가) 이 컴퓨터와 페어링하도록 허용할까요?",
+        "service_title": "{name}의 연결을 허용할까요?",
+        "service_body": "{name}이(가) Bluetooth 서비스에 접근하려 합니다",
+        "display_title": "{name}와(과) 페어링",
+        "type_code": "{name}에서 {code}을(를) 입력하세요",
+        "pin_unsupported": "{name}에는 PIN 코드가 필요합니다. bluetoothctl로 페어링하세요",
+        "accept": "수락",
+        "reject": "거부"
+      }
     }
   },
   "notifications": {
@@ -2211,6 +2251,7 @@
       "music": "음악",
       "weather": "날씨",
       "image": "이미지",
+      "video": "동영상",
       "visualizer": "시각화 도구",
       "user": "사용자",
       "usage": "사용량",
@@ -2289,7 +2330,8 @@
       "visualizerStyle": "비주얼라이저 스타일",
       "updateRate": "분당 업데이트",
       "perMinute": "/분",
-      "showVisualizer": "비주얼라이저 표시"
+      "showVisualizer": "비주얼라이저 표시",
+      "muted": "음소거"
     },
     "align": {
       "left": "왼쪽",
@@ -2448,7 +2490,8 @@
       "status_log": "로그: {path}",
       "repairing_links": "Serpantinum 명령 링크를 복구하는 중입니다. 관리자 권한이 필요할 수 있습니다.",
       "links_repaired": "명령 링크를 복구했습니다.",
-      "repair_failed": "명령 링크를 복구할 수 없습니다."
+      "repair_failed": "명령 링크를 복구할 수 없습니다.",
+      "requirements_missing": "Serpantinum {version}에 설치되지 않은 시스템 구성 요소가 아직 필요합니다. 위의 경고를 확인한 뒤 serpantinum update를 다시 실행하세요."
     }
   },
   "daemon": {
@@ -2729,6 +2772,9 @@
       "sudo_cancelled": "관리자 인증에 실패했거나 취소되었습니다.",
       "lock_failed": "업데이트 잠금을 획득할 수 없습니다.",
       "system_done": "시스템 업데이트 단계가 완료되었습니다."
+    },
+    "service": {
+      "network_conflict": "다른 네트워크 서비스가 이미 활성 상태이거나 활성화되어 있어 NetworkManager 설정을 건너뜁니다 ({services})."
     }
   },
   "datetime": {
@@ -2890,11 +2936,11 @@
     "title": "새로운 기능",
     "exit": "나가기",
     "notes": {
-      "wellbeing_widget": "기본, 컴팩트, 원형, 주간 형태를 갖춘 사용 시간 데스크톱 위젯",
-      "weather_widget": "Material 날씨 화면과 새롭게 디자인된 전체 날씨 위젯",
-      "christmas": "캘린더, 가동 시간, 커버 음악 위젯의 크리스마스 장식",
-      "lockscreen_editor": "잠금 화면 편집기: 복제, 배경 전용 불투명도, 화살표 키로 위치 조정",
-      "preset_fonts": "Serpantinum에 포함되지 않은 글꼴은 이제 커뮤니티 프리셋에 함께 포함됩니다"
+      "prism_focus": "포커스 모듈의 새로운 Prism 스타일",
+      "preset_leaderboard": "다운로드, 좋아요, 트렌드순으로 정렬되는 프리셋 작성자 순위",
+      "dock_reorder": "드래그하여 바 독의 앱 순서 변경",
+      "gallery_drag": "갤러리 배경화면 선택기에서 드래그 스크롤",
+      "performance": "성능 개선: 셸 전체의 CPU 및 메모리 사용량 감소"
     }
   }
 }

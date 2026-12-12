@@ -255,6 +255,20 @@
       "unpair": "ペアリング解除",
       "scan": "スキャン",
       "sign_in": "サインイン"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "{name} とペアリングしますか？",
+        "confirm_body": "コード {code} が {name} に表示されているものと一致するか確認してください",
+        "authorize_body": "{name} とこのコンピューターのペアリングを許可しますか？",
+        "service_title": "{name} の接続を許可しますか？",
+        "service_body": "{name} が Bluetooth サービスへのアクセスを要求しています",
+        "display_title": "{name} とペアリング",
+        "type_code": "{name} で {code} を入力してください",
+        "pin_unsupported": "{name} には PIN コードが必要です。bluetoothctl でペアリングしてください",
+        "accept": "承認",
+        "reject": "拒否"
+      }
     }
   },
   "notifications": {
@@ -616,6 +630,7 @@
       "music": "音楽",
       "weather": "天気",
       "image": "画像",
+      "video": "動画",
       "visualizer": "ビジュアライザー",
       "user": "ユーザー",
       "usage": "リソース使用率",
@@ -694,7 +709,8 @@
       "visualizerStyle": "ビジュアライザーのスタイル",
       "updateRate": "1分あたりの更新回数",
       "perMinute": "/分",
-      "showVisualizer": "ビジュアライザーを表示"
+      "showVisualizer": "ビジュアライザーを表示",
+      "muted": "ミュート"
     },
     "align": {
       "left": "左揃え",
@@ -853,7 +869,8 @@
       "status_log": "ログ: {path}",
       "repairing_links": "Serpantinum のコマンドリンクを修復しています。管理者権限が必要な場合があります。",
       "links_repaired": "コマンドリンクを修復しました。",
-      "repair_failed": "コマンドリンクを修復できませんでした。"
+      "repair_failed": "コマンドリンクを修復できませんでした。",
+      "requirements_missing": "Serpantinum {version} には、インストールできなかったシステムコンポーネントがまだ必要です。上の警告を確認してから、serpantinum update をもう一度実行してください。"
     }
   },
   "daemon": {
@@ -1134,6 +1151,9 @@
       "sudo_cancelled": "管理者認証に失敗したか、キャンセルされました。",
       "lock_failed": "更新ロックを取得できませんでした。",
       "system_done": "システム更新の手順が完了しました。"
+    },
+    "service": {
+      "network_conflict": "別のネットワークサービスがすでに有効または稼働中のため、NetworkManager の設定をスキップします ({services})。"
     }
   },
   "datetime": {
@@ -1536,6 +1556,10 @@
       "auto_update": {
         "title": "自動更新",
         "desc": "バックグラウンドで更新をダウンロードし、シェルの再起動時に適用する"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Bluetooth ペアリングエージェント",
+        "desc": "Bluetooth ペアリング要求やパスキーを確認するための通知を表示します"
       }
     },
     "display": {
@@ -1711,7 +1735,8 @@
         "clock": "時計",
         "notifications": "通知",
         "usage": "システム使用状況",
-        "microphone": "マイク"
+        "microphone": "マイク",
+        "dock": "ドック"
       },
       "position": {
         "title": "バーの位置",
@@ -2119,6 +2144,25 @@
           "title": "パーセンテージを表示",
           "desc": "マイク音量をパーセントで表示"
         }
+      },
+      "dock": {
+        "apps": {
+          "title": "アプリケーション",
+          "desc": "バードックに表示するアプリケーションの追加、削除、並べ替え",
+          "empty": "バードックに設定されたアプリケーションがありません"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "フォーカススタイル",
+          "desc": "アクティブウィンドウモジュールの外観を選択します",
+          "name": {
+            "default": "デフォルト",
+            "prism": "プリズム"
+          },
+          "default": "星アイコンボタンとアクティブウィンドウのタイトル",
+          "prism": "分光コースティクスと屈折スイープを備えたダイクロイックガラスカプセル"
+        }
       }
     },
     "theme": {
@@ -2315,6 +2359,7 @@
     },
     "file_picker": {
       "title": "画像を選択",
+      "video_title": "動画を選択",
       "input_placeholder": "検索...",
       "not_found": "ファイルが見つかりません",
       "no_file_selected": "ファイルが選択されていません",
@@ -2323,6 +2368,7 @@
         "home": "ホーム",
         "downloads": "ダウンロード",
         "pictures": "ピクチャ",
+        "videos": "動画",
         "music": "ミュージック",
         "documents": "ドキュメント"
       },
@@ -2890,11 +2936,11 @@
     "title": "新機能",
     "exit": "終了",
     "notes": {
-      "wellbeing_widget": "デフォルト、コンパクト、円形、週表示のバリエーションを持つウェルビーイングのデスクトップウィジェット",
-      "weather_widget": "Material デザインの天気表示と刷新されたフル天気ウィジェット",
-      "christmas": "カレンダー、稼働時間、カバー付き音楽ウィジェットにクリスマスの飾り付け",
-      "lockscreen_editor": "ロック画面エディター：複製、背景のみの不透明度、矢印キーでの微調整",
-      "preset_fonts": "Serpantinum に同梱されていないフォントを、コミュニティプリセットが含めるようになりました"
+      "prism_focus": "フォーカスモジュールに新しい Prism スタイル",
+      "preset_leaderboard": "ダウンロード数、いいね、トレンドで並べ替えできるプリセット作者ランキング",
+      "dock_reorder": "ドラッグでバーのドック内のアプリを並べ替え",
+      "gallery_drag": "ギャラリー壁紙ピッカーでドラッグスクロール",
+      "performance": "パフォーマンス改善：シェル全体で CPU とメモリの使用量を削減"
     }
   }
 }

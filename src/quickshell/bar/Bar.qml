@@ -187,7 +187,8 @@ Scope {
                         }
 
                         readonly property bool trayMenuHovered: TrayMenuController.isVisible && TrayMenuController.menuHovered && TrayMenuController.screen === barWindowRoot.screen
-                        readonly property bool pointerInside: barHover.hovered || trayMenuHovered
+                        readonly property bool barDockMenuOpen: typeof DockAppMenuController !== "undefined" && DockAppMenuController.isVisible && DockAppMenuController.source === "bardock" && (!DockAppMenuController.screen || !barWindowRoot.screen || DockAppMenuController.screen.name === barWindowRoot.screen.name)
+                        readonly property bool pointerInside: barHover.hovered || trayMenuHovered || barDockMenuOpen
 
                         EdgeAutohideController {
                             id: autohideCtrl
@@ -344,6 +345,7 @@ Scope {
                             id: widgetWatcher
                             path: (barWindowRoot.startupFilesReady && Caching.runDir) ? (Caching.runDir + "/current_widget") : ""
                             watchChanges: true
+                            printErrors: false
                             onFileChanged: reload()
                             onLoaded: {
                                 let txt = text().trim();
