@@ -26,10 +26,19 @@ SETUP_DIR = os.path.join(DOTFILES_DIR, "setup-ilyamiro/.config/hypr/scripts/quic
 
 # Archivos protegidos que NUNCA deben sobrescribirse con el código vanilla de upstream
 PROTECTED_FILES = {
+    "Shell.qml",
+    "bar/faces/left/ActionsFace.qml",
+    "quickactions/Floating.qml",
+    "screenshot/ScreenshotOverlay.qml",
+    "launcher/Launcher.qml",
+    "singletons/audio/Lyrics.qml",
     "singletons/info/SysData.qml",
+    "singletons/system/Caching.qml",
     "singletons/system/Config.qml",
+    "singletons/system/Updater.qml",
     "singletons/theme/Scaler.qml",
     "singletons/widgetcontrols/ClipboardController.qml",
+    "singletons/widgetcontrols/FloatingController.qml",
     "singletons/widgetcontrols/LauncherController.qml",
     "watchers/sys_fetcher.sh",
     "WindowRegistry.js",

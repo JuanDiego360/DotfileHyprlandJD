@@ -43,9 +43,17 @@ GuideTab {
     }
     property var availableScreenshotDirs: [defaultScreenshotDir]
 
+    property bool _dirsScanned: false
     ListModel { id: languageModel }
 
-    onSearchChanged: rebuildModel()
+    Timer {
+        id: searchDebounce
+        interval: 80
+        repeat: false
+        onTriggered: screenshotTabRoot.rebuildModel()
+    }
+
+    onSearchChanged: searchDebounce.restart()
 
     function rebuildModel() {
         let q = screenshotTabRoot.search.trim().toLowerCase();
@@ -145,7 +153,14 @@ GuideTab {
         id: screenshotDirScanner
         command: [
             "bash", "-c",
-            "for d in \"${XDG_PICTURES_DIR:-$HOME/Pictures}\" \"${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots\" \"$HOME/Screenshots\" \"${XDG_DESKTOP_DIR:-$HOME/Desktop}\" \"${XDG_DOCUMENTS_DIR:-$HOME/Documents}\" \"${XDG_DOWNLOAD_DIR:-$HOME/Downloads}\"; do [ -d \"$d\" ] && printf '%s\\n' \"$d\"; done"
+            "for d in \"$@\"; do [ -d \"$d\" ] && printf '%s\\n' \"$d\"; done",
+            "_",
+            Caching.xdgPicturesDir,
+            Caching.xdgPicturesDir + "/Screenshots",
+            Caching.home + "/Screenshots",
+            Caching.xdgUserDir("DESKTOP", "Desktop"),
+            Caching.xdgUserDir("DOCUMENTS", "Documents"),
+            Caching.xdgUserDir("DOWNLOAD", "Downloads")
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -153,6 +168,7 @@ GuideTab {
                 let cur = screenshotTabRoot.currentScreenshotDir;
                 if (cur && lines.indexOf(cur) === -1) lines.unshift(cur);
                 screenshotTabRoot.availableScreenshotDirs = lines;
+                screenshotTabRoot._dirsScanned = true;
             }
         }
     }
@@ -193,7 +209,7 @@ GuideTab {
     onVisibleChanged: {
         if (visible) {
             listCurrentScreenshotDir();
-            scanScreenshotDirs();
+            if (!_dirsScanned) scanScreenshotDirs();
             if (!screenshotTabRoot.loaded || Date.now() - screenshotTabRoot.lastLoadMs > 60000) loadLanguages();
         }
     }

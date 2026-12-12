@@ -12,6 +12,12 @@ ShellRoot {
     readonly property bool performanceMode: !!(Config.getSetting("general.performance", false))
     readonly property bool quickactionsEnabled: Config.getSetting("general.quickactions", true) !== false
     readonly property bool dockEnabled: Config.getSetting("dock.enabled", true) !== false
+    readonly property bool bluetoothPairingAgentEnabled: Config.getSetting("network.bluetooth.pairingAgent", true) !== false
+    property bool _btAgentUnavailable: false
+
+    onBluetoothPairingAgentEnabledChanged: {
+        if (!bluetoothPairingAgentEnabled) btAgentRestartTimer.stop();
+    }
 
     Connections {
         target: Quickshell
@@ -96,6 +102,25 @@ ShellRoot {
         Component.onCompleted: ShellRouter.registerIdle(idleService)
         Component.onDestruction: ShellRouter.unregisterIdle(idleService)
     }
+
+    Process {
+        id: btAgentProc
+        running: shellRoot.bluetoothPairingAgentEnabled && !shellRoot._btAgentUnavailable && !btAgentRestartTimer.running
+        command: ["sh", "-c", "command -v serpantinum-core >/dev/null 2>&1 && exec serpantinum-core bluetooth agent || exit 127"]
+        onExited: (exitCode) => {
+            if (exitCode === 127) {
+                shellRoot._btAgentUnavailable = true;
+                return;
+            }
+            if (shellRoot.bluetoothPairingAgentEnabled) btAgentRestartTimer.restart();
+        }
+    }
+
+    Timer {
+        id: btAgentRestartTimer
+        interval: 10000
+        repeat: false
+    }
     Variants {
         model: performanceMode ? [] : Quickshell.screens
         delegate: WidgetLoader {
@@ -125,4 +150,6 @@ ShellRoot {
         Updater.start();
         CommunityPresets.registerUrlHandler();
     }
+
+    Component.onDestruction: Config.flushOnExit()
 }

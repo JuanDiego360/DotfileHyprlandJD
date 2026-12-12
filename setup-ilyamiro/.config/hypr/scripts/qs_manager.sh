@@ -171,7 +171,11 @@ fi
 
 if [[ "$ACTION" == "open" || "$ACTION" == "toggle" ]]; then
     if [[ "$TARGET" == "floating" ]]; then
-        quickshell -p "$SHELL_QML_PATH" ipc call floating toggle "${SUBTARGET:-0}" >/dev/null 2>&1
+        if [[ -n "$SUBTARGET" ]]; then
+            quickshell -p "$SHELL_QML_PATH" ipc call floating showTab "$SUBTARGET" >/dev/null 2>&1
+        else
+            quickshell -p "$SHELL_QML_PATH" ipc call floating toggle >/dev/null 2>&1
+        fi
         exit 0
     fi
 

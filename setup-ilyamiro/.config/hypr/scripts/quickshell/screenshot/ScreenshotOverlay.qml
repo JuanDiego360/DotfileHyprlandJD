@@ -295,6 +295,7 @@ PanelWindow {
     }
 
     function deactivate() {
+        root.flushAudioPrefs();
         refreezeTimer.stop();
         refreezeProcess.running = false;
         root.isRefreezing = false;
@@ -441,6 +442,7 @@ PanelWindow {
                 root.micVol = parts[2] !== undefined && parts[2] !== "" ? parseFloat(parts[2]) : 1.0;
                 root.micMute = parts[3] === "true";
                 root.micDevice = parts.length > 4 ? parts.slice(4).join(",") : "";
+                root._lastAudioPrefs = `${root.deskVol},${root.deskMute},${root.micVol},${root.micMute},${root.micDevice}`;
             }
             root.finishAudioInit();
         }
@@ -458,34 +460,61 @@ PanelWindow {
         }
     }
 
+    property bool _audioPrefsDirty: false
+    property string _lastAudioPrefs: ""
+
+    Timer {
+        id: audioPrefsSaveTimer
+        interval: 250
+        repeat: false
+        onTriggered: root.flushAudioPrefs()
+    }
+
     function saveAudioPrefs() {
+        root._audioPrefsDirty = true;
+        audioPrefsSaveTimer.restart();
+    }
+
+    function flushAudioPrefs() {
+        audioPrefsSaveTimer.stop();
+        if (!root._audioPrefsDirty) return;
+        root._audioPrefsDirty = false;
         let data = `${root.deskVol},${root.deskMute},${root.micVol},${root.micMute},${root.micDevice}`;
+        if (data === root._lastAudioPrefs) return;
+        root._lastAudioPrefs = data;
         audioPrefsWriter.setText(data + "\n");
     }
+
+    Component.onDestruction: root.flushAudioPrefs()
 
     FileView {
         id: audioPrefsWriter
         path: Caching.getStateDir("screenshot") + "/audio_prefs"
+        preload: false
     }
 
     FileView {
         id: videoModeFile
         path: Caching.getCacheDir("screenshot") + "/video_mode"
+        preload: false
     }
 
     FileView {
         id: videoBackendFile
         path: Caching.getCacheDir("screenshot") + "/video_backend"
+        preload: false
     }
 
     FileView {
         id: geometryFile
         path: Caching.getCacheDir("screenshot") + "/geometry"
+        preload: false
     }
 
     FileView {
         id: geometryVideoFile
         path: Caching.getCacheDir("screenshot") + "/geometry_video"
+        preload: false
     }
 
     FileView {
@@ -1855,6 +1884,7 @@ PanelWindow {
     }
 
     function executeCapture(openEditor, isRecord) {
+        root.flushAudioPrefs();
         let cmd = `bash ${Caching.serpantinumDir}/scripts/screenshot.sh --geometry "${root.geometryString}"`;
         let useFrozen = !isRecord && root.frozenSourceArgs() !== "";
         if (useFrozen) {

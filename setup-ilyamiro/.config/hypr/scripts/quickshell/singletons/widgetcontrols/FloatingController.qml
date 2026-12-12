@@ -30,12 +30,13 @@ Item {
 
     function instanceFor(screen) {
         let target = targetScreen(screen);
-        if (!target) return null;
-        for (let i = 0; i < controller.instances.length; i++) {
-            let panel = controller.instances[i];
-            if (panel && panel.matchesScreen(target)) return panel;
+        if (target) {
+            for (let i = 0; i < controller.instances.length; i++) {
+                let panel = controller.instances[i];
+                if (panel && panel.matchesScreen(target)) return panel;
+            }
         }
-        return null;
+        return controller.instances.length > 0 ? controller.instances[0] : null;
     }
 
     function setIndex(index, screen) {
@@ -82,6 +83,10 @@ Item {
 
         function setIndex(index: string) {
             controller.setIndex(index, null);
+        }
+
+        function showTab(id: string) {
+            controller.showTab(id, null);
         }
 
         function showSystemUsage() {
