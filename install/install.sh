@@ -363,7 +363,7 @@ init_serpantinum_config "$PROJECT_ROOT" "$WALLPAPER_DIR" "$INSTALL_STATE" "$IS_R
 configure_ski_defaults
 
 setup_services
-hand_over_from_easyeffects
+start_audio_engine
 hand_over_from_cliphist
 FINAL_SYS_REV=""
 if [ ${#FAILED_PKGS[@]} -eq 0 ]; then
@@ -373,6 +373,7 @@ write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$TELEMETRY_ID" "$ENABLE_
 
 if [[ "$INSTALL_STATE" == "legacy" || "$INSTALL_STATE" == "fresh" || "$IS_REINSTALL" == true ]]; then
     rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/serpantinum/first_launch.done" "$HOME/.local/state/serpantinum/first_launch.done" "$HOME/.local/state/quickshell/first_launch.done"
+    touch "${XDG_STATE_HOME:-$HOME/.local/state}/serpantinum/first-launch-checked"
 fi
 
 if [ "$ENABLE_TELEMETRY" = true ] && [ -f "$MODULES_DIR/telemetry.sh" ]; then
