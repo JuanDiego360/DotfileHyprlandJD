@@ -54,7 +54,7 @@ BarFaceBase {
             base = widget.menuItems ? widget.menuItems.slice() : [];
         } else {
             let dummy = configRevision;
-            let bs = (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar) ? Config.rawSettings.bar : {};
+            let bs = (Config.rawSettings && Config.rawSettings.bar) ? Config.rawSettings.bar : {};
             base = BarModuleRegistry.menuItemsFromSettings(bs).slice();
         }
         if (root.showUpdater && base.indexOf("updater") === -1) {
@@ -68,7 +68,7 @@ BarFaceBase {
     readonly property bool iconOnly: menuStyle === "icon"
     readonly property bool xmas: menuStyle === "christmas"
     readonly property real px: s(10) / 10
-    readonly property bool decorActive: showLayout && moduleActive && root.visible
+    readonly property bool decorActive: showLayout && moduleActive && root.visible && barShown
 
     readonly property var helpButton: {
         let dummy = menuRepeater.count;
@@ -83,11 +83,11 @@ BarFaceBase {
     }
 
     readonly property var idleService: ShellRouter.idleService
-    readonly property bool nightLightActive: (typeof Gamma !== "undefined") ? Gamma.anyEnabled : false
+    readonly property bool nightLightActive: Gamma.anyEnabled
     readonly property bool caffeineActive: root.idleService ? root.idleService.caffeineActive : false
 
     function toggleNightLight() {
-        if (typeof Gamma !== "undefined" && typeof Gamma.toggleAll === "function") {
+        if (typeof Gamma.toggleAll === "function") {
             Gamma.toggleAll();
         }
     }
@@ -381,7 +381,7 @@ BarFaceBase {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-                if (typeof Sounds !== "undefined") Sounds.playSfx("reusables/iconbutton/click.wav");
+                Sounds.playSfx("reusables/iconbutton/click.wav");
                 menuBtn.clicked();
             }
         }

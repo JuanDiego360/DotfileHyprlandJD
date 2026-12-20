@@ -7,7 +7,7 @@ import "../../"
 Item {
     id: root
 
-    readonly property string release: "2.7.3"
+    readonly property string release: "2.7.4"
 
     readonly property string helperScript: Caching.serpantinumDir + "/scripts/whats_new.sh"
 
@@ -58,6 +58,7 @@ Item {
             return;
         }
         seenFileView.reload();
+        seenFileView.text();
     }
 
     Connections {
@@ -81,7 +82,7 @@ Item {
 
     FileView {
         id: seenFileView
-        path: (typeof Caching !== "undefined" && Caching.stateDir) ? (Caching.stateDir + "/whats_new.seen") : ""
+        path: Caching.stateDir ? (Caching.stateDir + "/whats_new.seen") : ""
         preload: false
         printErrors: false
         onLoaded: {

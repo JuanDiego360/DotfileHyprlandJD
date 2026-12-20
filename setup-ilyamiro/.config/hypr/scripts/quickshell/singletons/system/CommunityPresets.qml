@@ -854,12 +854,25 @@ Item {
         + "    name = 'wallpaper' + os.path.splitext(wall)[1].lower()\n"
         + "    files[name] = wall\n"
         + "    doc['wallpaper'] = name\n"
+        + "still = b''\n"
+        + "if doc.get('wallpaper', '').endswith(('.mp4', '.webm', '.mkv', '.mov')):\n"
+        + "    def run(*cmd):\n"
+        + "        try:\n"
+        + "            return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30).stdout\n"
+        + "        except (OSError, subprocess.SubprocessError):\n"
+        + "            return b''\n"
+        + "    info = dict(l.split('=', 1) for l in run('ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=height,color_space', '-of', 'default=nw=1', wall).decode().split() if '=' in l)\n"
+        + "    matrix = 'bt709' if info.get('color_space') == 'unknown' and int(info.get('height', 0)) > 576 else 'auto'\n"
+        + "    for seek in (['-ss', '0.5'], []):\n"
+        + "        still = still or run('ffmpeg', '-nostdin', '-v', 'error', *seek, '-i', wall, '-map', '0:v:0', '-frames:v', '1', '-vf', 'scale=in_color_matrix=' + matrix + ':out_color_matrix=bt601:out_range=pc,format=yuvj444p', '-c:v', 'mjpeg', '-q:v', '2', '-f', 'image2pipe', '-')\n"
         + "os.makedirs(out, exist_ok=True)\n"
         + "target = os.path.join(out, base + '.serp.zip')\n"
         + "with zipfile.ZipFile(target + '.part', 'w', zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:\n"
         + "    z.writestr('preset.json', json.dumps(doc, ensure_ascii=False))\n"
         + "    for name, src in files.items():\n"
         + "        z.write(src, name)\n"
+        + "    if still:\n"
+        + "        z.writestr('wallpaper-still.jpg', still)\n"
         + "os.replace(target + '.part', target)\n"
         + "print(target)\n"
 
@@ -921,8 +934,9 @@ Item {
         + "f=\"$data/applications/serpantinum-url.desktop\"\n"
         + "mime=\"$data/mime/packages/serpantinum-preset.xml\"\n"
         + "qs=\"$(command -v quickshell 2>/dev/null)\"\n"
-        + "want=\"Exec=bash \\\"$1\\\" %u\"\n"
-        + "[ -n \"$qs\" ] && want=\"Exec=env \\\"SERPANTINUM_QUICKSHELL=$qs\\\" bash \\\"$1\\\" %u\"\n"
+        + "arg() { case \"$1\" in *[!A-Za-z0-9._/+=:,-]*|'') printf '\"%s\"' \"$1\" ;; *) printf '%s' \"$1\" ;; esac; }\n"
+        + "want=\"Exec=bash $(arg \"$1\") %u\"\n"
+        + "[ -n \"$qs\" ] && want=\"Exec=env $(arg \"SERPANTINUM_QUICKSHELL=$qs\") bash $(arg \"$1\") %u\"\n"
         + "types=\"MimeType=x-scheme-handler/serpantinum;application/x-serpantinum-preset;\"\n"
         + "if ! printf '%s\\n' \"$2\" | cmp -s - \"$mime\" 2>/dev/null; then\n"
         + "    mkdir -p \"$(dirname \"$mime\")\" && printf '%s\\n' \"$2\" > \"$mime\" && command -v update-mime-database >/dev/null 2>&1 && update-mime-database \"$data/mime\"\n"
@@ -1166,7 +1180,7 @@ Item {
                     list = (Array.isArray(list) ? list : []).filter(p => p && root.validId(p.id));
                     list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
                     root.installed = list;
-                } catch (e) {}
+                } catch (e) { console.warn("CommunityPresets: parsing installed presets failed", e); }
                 if (root.pendingApplyId !== "" && root.installingId === "") {
                     let target = root.installed.find(p => p.id === root.pendingApplyId);
                     root.pendingApplyId = "";

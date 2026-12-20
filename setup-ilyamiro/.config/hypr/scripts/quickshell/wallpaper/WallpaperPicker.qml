@@ -836,7 +836,7 @@ HostedPanel {
     function refreshForDisplay() {
         window._refreshedForDisplay = true;
         let scName = masterWindow.screen ? masterWindow.screen.name : "";
-        let activeWallpaper = (typeof Wallpaper !== "undefined") ? Wallpaper.getWallpaper(scName) : "";
+        let activeWallpaper = Wallpaper.getWallpaper(scName);
         window.initialFocusSet = false;
         if (activeWallpaper !== "") {
             window.trackerResolved = true;
@@ -1305,7 +1305,7 @@ HostedPanel {
                         searchMetaReader.reload();
                     }
                 }
-            } catch(e) {}
+            } catch (e) { console.warn("WallpaperPicker: restoring search state failed", e); }
         }
     }
 
@@ -1338,7 +1338,7 @@ HostedPanel {
                         window.appendSearchBatch(data.items);
                     }
                 }
-            } catch(e) {}
+            } catch (e) { console.warn("WallpaperPicker: parsing search metadata failed", e); }
         }
     }
 
@@ -1353,7 +1353,7 @@ HostedPanel {
                 if (data && data.srcDir === window.srcDir) {
                     window.loadIndexData(data);
                 }
-            } catch(e) {}
+            } catch (e) { console.warn("WallpaperPicker: parsing wallpaper index failed", e); }
         }
     }
 
@@ -1375,7 +1375,7 @@ HostedPanel {
                     try {
                         let data = JSON.parse(trimmed);
                         window.loadIndexData(data);
-                    } catch(e) {}
+                    } catch (e) { console.warn("WallpaperPicker: parsing wallpaper index failed", e); }
                 }
             }
         }
@@ -3206,7 +3206,7 @@ HostedPanel {
     }
 
     Component.onCompleted: {
-        Quickshell.execDetached(["bash", "-c", "mkdir -p '" + decodeURIComponent(window.searchDir.replace("file://", "")) + "'"]);
+        Quickshell.execDetached(["mkdir", "-p", decodeURIComponent(window.searchDir.replace("file://", ""))]);
 
         searchStateReader.path = Caching.getCacheDir("wallpaper") + "/search_state.json";
         searchMetaReader.path = window.searchRunDir + "/search_meta.json";

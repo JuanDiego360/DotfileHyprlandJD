@@ -52,8 +52,7 @@ SettingsBlob {
             textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
             onClicked: {
                 let userSoundsPath = Caching.stateDir + "/sounds/notifications";
-                let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
-                AppMatcher.execDetached(["bash", "-c", "mkdir -p \"" + escapeBash(userSoundsPath) + "\" && xdg-open \"" + escapeBash(userSoundsPath) + "\""]);
+                AppMatcher.execDetached(["bash", "-c", "mkdir -p \"$1\" && xdg-open \"$1\"", "_", userSoundsPath]);
             }
         }
 
@@ -96,7 +95,7 @@ SettingsBlob {
                 if (index >= 0 && index < section.tab.soundList.length) {
                     let targetPath = section.tab.soundList[index].path;
                     section.tab.updateNotifSetting("soundFile", targetPath);
-                    if (typeof Sounds !== "undefined" && typeof Sounds.play === "function") {
+                    if (typeof Sounds.play === "function") {
                         Sounds.play(targetPath);
                     }
                 }

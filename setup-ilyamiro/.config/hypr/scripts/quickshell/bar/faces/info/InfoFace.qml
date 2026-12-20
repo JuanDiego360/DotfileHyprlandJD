@@ -22,7 +22,7 @@ BarFaceBase {
 
     readonly property var timerEntries: FocusTimer.entries
     readonly property bool isTimerActive: timerEntries.length > 0
-    readonly property color greenColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.green !== undefined) ? ThemeBackend.green : Qt.rgba(166/255, 227/255, 161/255, 1.0)
+    readonly property color greenColor: (ThemeBackend.green !== undefined) ? ThemeBackend.green : Qt.rgba(166/255, 227/255, 161/255, 1.0)
 
     readonly property bool hasActiveContent: isRecording || isTimerActive
 
@@ -82,8 +82,9 @@ BarFaceBase {
                     color: root.isCompact ? Qt.lighter(ThemeBackend.red, 1.08) : ThemeBackend.red
 
                     SequentialAnimation on opacity {
-                        running: root.isRecording
+                        running: root.isRecording && root.visible && root.moduleActive && root.barShown
                         loops: Animation.Infinite
+                        onRunningChanged: if (!running) recDot.opacity = 1.0
                         NumberAnimation { to: 0.3; duration: 600; easing.type: Easing.InOutSine }
                         NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutSine }
                     }

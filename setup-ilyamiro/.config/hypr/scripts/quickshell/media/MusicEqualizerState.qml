@@ -108,10 +108,6 @@ MusicPlayerState {
         Quickshell.execDetached(cmd);
     }
 
-    function execCmd(cmdStr) {
-        Quickshell.execDetached(["bash", "-c", cmdStr]);
-    }
-
     function applyPresetOptimistically(presetName) {
         var vals = root.eqPresets[presetName];
         if (vals) {
@@ -208,7 +204,7 @@ MusicPlayerState {
             if (!parsed.pending) {
                 root.savedEqData = Object.assign({}, parsed);
             }
-        } catch(e) {}
+        } catch (e) { console.warn("MusicEqualizerState: parsing equalizer state failed", e); }
     }
 
     FileView {

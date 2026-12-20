@@ -78,7 +78,7 @@ Item {
 
     FontLoader {
         id: iconFontLoader
-        source: (typeof Caching !== "undefined" && Caching.serpantinumDir && Caching.serpantinumDir !== "")
+        source: (Caching.serpantinumDir && Caching.serpantinumDir !== "")
             ? ("file://" + Caching.serpantinumDir + "/assets/fonts/SymbolsNerdFontMono-Regular.ttf")
             : ""
     }
@@ -183,23 +183,21 @@ Item {
             let cacheFile = Caching.stateDir + "/fonts_cache.txt";
             let force = forceRescan ? "true" : "false";
 
-            let cmd = "CACHE=\"" + cacheFile + "\"; STALE=false; ";
-            cmd += "if [ -f \"$CACHE\" ]; then ";
-            if (sys !== "") cmd += "grep -qF \"|" + sys + "/\" \"$CACHE\" || STALE=true; ";
-            cmd += "while IFS= read -r l; do [ -e \"${l#*|}\" ] || { STALE=true; break; }; done < \"$CACHE\"; ";
-            cmd += "fi; ";
-            cmd += "if [ \"" + force + "\" = \"true\" ] || [ ! -f \"$CACHE\" ] || [ \"$STALE\" = \"true\" ]; then ";
-            cmd += "mkdir -p \"$(dirname \"$CACHE\")\"; ";
-            cmd += "find ";
-            if (sys !== "") cmd += "\"" + sys + "\" ";
-            cmd += "\"" + usr + "\" -type f \\( -iname \"*.ttf\" -o -iname \"*.otf\" -o -iname \"*.ttc\" \\) -print0 2>/dev/null | sort -z | ";
-            cmd += "xargs -0 -r fc-scan -f '%{family[0]}\\t%{style[0]}\\t%{file}\\n' 2>/dev/null | ";
-            cmd += "awk -F'\\t' '{ fam=$1; stl=$2; f=$3; if (fam==\"\") { n=split(f,a,\"/\"); fam=a[n]; sub(/\\.[^.]*$/,\"\",fam) } if (stl!=\"\" && stl!=\"Regular\") print fam \" \" stl \"|\" f; else print fam \"|\" f }' ";
-            cmd += "> \"$CACHE.tmp\" || true; mv \"$CACHE.tmp\" \"$CACHE\"; ";
-            cmd += "fi; ";
-            cmd += "cat \"$CACHE\" || true";
+            let script = "CACHE=\"$1\"; SYS=\"$2\"; USR=\"$3\"; FORCE=\"$4\"; STALE=false; " +
+                "if [ -f \"$CACHE\" ]; then " +
+                "if [ -n \"$SYS\" ]; then grep -qF \"|$SYS/\" \"$CACHE\" || STALE=true; fi; " +
+                "while IFS= read -r l; do [ -e \"${l#*|}\" ] || { STALE=true; break; }; done < \"$CACHE\"; " +
+                "fi; " +
+                "if [ \"$FORCE\" = \"true\" ] || [ ! -f \"$CACHE\" ] || [ \"$STALE\" = \"true\" ]; then " +
+                "mkdir -p \"$(dirname \"$CACHE\")\"; " +
+                "find ${SYS:+\"$SYS\"} \"$USR\" -type f \\( -iname \"*.ttf\" -o -iname \"*.otf\" -o -iname \"*.ttc\" \\) -print0 2>/dev/null | sort -z | " +
+                "xargs -0 -r fc-scan -f '%{family[0]}\\t%{style[0]}\\t%{file}\\n' 2>/dev/null | " +
+                "awk -F'\\t' '{ fam=$1; stl=$2; f=$3; if (fam==\"\") { n=split(f,a,\"/\"); fam=a[n]; sub(/\\.[^.]*$/,\"\",fam) } if (stl!=\"\" && stl!=\"Regular\") print fam \" \" stl \"|\" f; else print fam \"|\" f }' " +
+                "> \"$CACHE.tmp\" || true; mv \"$CACHE.tmp\" \"$CACHE\"; " +
+                "fi; " +
+                "cat \"$CACHE\" || true";
 
-            return ["bash", "-c", cmd];
+            return ["bash", "-c", script, "_", cacheFile, sys, usr, force];
         }
         running: false
         stdout: StdioCollector {
@@ -248,7 +246,7 @@ Item {
     }
 
     Connections {
-        target: typeof Matugen !== "undefined" ? Matugen : null
+        target: Matugen
         function onGenerationFinished(success) {
             root._readInProgress = false;
             if (success) {
@@ -298,7 +296,7 @@ Item {
 
         if (isMatugen) {
             root.applyMatugenColors();
-            if (typeof Matugen !== "undefined" && typeof Matugen.generate === "function") {
+            if (typeof Matugen.generate === "function") {
                 let skipped = Matugen.takeSuppressedWallpaper();
                 if (themeChanged || skipped !== "") {
                     let wp = skipped || themeConfig.wallpaper || Config.peekSetting("wallpaper", "") || Matugen.lastWallpaper || Wallpaper.getWallpaperPath("");
@@ -310,7 +308,7 @@ Item {
             root._readInProgress = false;
             if (customColors) {
                 root.applyColorObject(customColors);
-                if (themeChanged && typeof Matugen !== "undefined" && typeof Matugen.generateFromStatic === "function") {
+                if (themeChanged && typeof Matugen.generateFromStatic === "function") {
                     Matugen.generateFromStatic(customColors, themeConfig.mode);
                 }
             } else {
@@ -389,7 +387,7 @@ Item {
                             root.applyColorObject(target);
                         }
                     }
-                } catch(e) {}
+                } catch (e) { console.warn("ThemeBackend: parsing matugen colors failed", e); }
             }
         }
     }
@@ -412,7 +410,7 @@ Item {
                         }
                         root.applyColorObject(target);
                     }
-                } catch(e) {}
+                } catch (e) { console.warn("ThemeBackend: parsing matugen colors failed", e); }
             }
         }
     }
