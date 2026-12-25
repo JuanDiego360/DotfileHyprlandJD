@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "색온도",
-        "desc": "색온도 강도를 조절합니다"
+        "desc": "색온도 강도를 조절합니다",
+        "desc_auto": "밤에 화면 색이 얼마나 따뜻해질지 설정합니다"
       },
       "uiscale": {
         "title": "UI 배율",
@@ -580,7 +581,8 @@
         "notifications": "알림",
         "usage": "시스템 사용량",
         "microphone": "마이크",
-        "dock": "도크"
+        "dock": "도크",
+        "privacy": "개인정보 보호 표시기"
       },
       "position": {
         "title": "바 위치",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "바 높이",
         "desc": "바의 높이를 백분율로 설정합니다"
+      },
+      "privacy": {
+        "style": {
+          "title": "스타일",
+          "desc": "개인정보 보호 표시기의 모양을 선택하세요",
+          "name": {
+            "icon": "아이콘",
+            "button": "버튼",
+            "pill": "알약"
+          },
+          "icon": "배경 없는 단순한 아이콘",
+          "button": "기기마다 채워진 버튼 표시",
+          "pill": "채워진 캡슐 하나에 두 아이콘 표시"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "바 표시",
-      "unavailable": "사용 불가"
+      "show_bar": "바 표시"
     },
     "position": {
       "custom": "사용자 지정"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "시스템",
       "full_title": "배터리 충전 완료",
-      "full_body": "배터리가 완전히 충전되었습니다 (100%).",
+      "full_body": "배터리가 완전히 충전되었습니다 ({pct}%).",
       "low_title": "배터리 부족",
       "low_body": "배터리 잔량이 {pct}%입니다. 충전기를 연결해 주세요.",
       "critical_title": "배터리 위험",
@@ -1888,7 +1903,10 @@
       "disconnected": "연결 끊김",
       "disconnecting": "연결 해제 중...",
       "hold": "대기 중...",
-      "connected": "연결됨"
+      "connected": "연결됨",
+      "secured": "보안됨",
+      "enterprise": "{protocol} 엔터프라이즈",
+      "headset": "헤드셋 (HFP)"
     },
     "actions": {
       "unpair": "페어링 해제",

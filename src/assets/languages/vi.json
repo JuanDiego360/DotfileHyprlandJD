@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "Nhiệt độ màu",
-        "desc": "Điều chỉnh độ mạnh của nhiệt độ màu"
+        "desc": "Điều chỉnh độ mạnh của nhiệt độ màu",
+        "desc_auto": "Đặt mức độ ấm của màn hình vào ban đêm"
       },
       "uiscale": {
         "title": "Tỷ lệ giao diện",
@@ -580,7 +581,8 @@
         "notifications": "Thông báo",
         "usage": "Mức sử dụng hệ thống",
         "microphone": "Micrô",
-        "dock": "Dock"
+        "dock": "Dock",
+        "privacy": "Chỉ báo quyền riêng tư"
       },
       "position": {
         "title": "Vị trí thanh tác vụ",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "Chiều cao thanh",
         "desc": "Đặt chiều cao của thanh theo phần trăm"
+      },
+      "privacy": {
+        "style": {
+          "title": "Kiểu dáng",
+          "desc": "Chọn giao diện của chỉ báo quyền riêng tư",
+          "name": {
+            "icon": "Biểu tượng",
+            "button": "Nút bấm",
+            "pill": "Viên thuốc"
+          },
+          "icon": "Biểu tượng đơn giản không có nền",
+          "button": "Nút tô màu riêng cho từng thiết bị",
+          "pill": "Cả hai biểu tượng trong một viên thuốc tô màu"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "Hiện thanh bar",
-      "unavailable": "Không khả dụng"
+      "show_bar": "Hiện thanh bar"
     },
     "position": {
       "custom": "Tùy chỉnh"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "Hệ thống",
       "full_title": "Đã sạc đầy",
-      "full_body": "Pin đã được sạc đầy (100%).",
+      "full_body": "Pin đã được sạc đầy ({pct}%).",
       "low_title": "Pin yếu",
       "low_body": "Mức pin còn {pct}%. Vui lòng kết nối bộ sạc.",
       "critical_title": "Pin cạn kiệt",
@@ -1888,7 +1903,10 @@
       "disconnected": "Đã ngắt kết nối",
       "disconnecting": "Đang ngắt kết nối...",
       "hold": "Giữ...",
-      "connected": "Đã kết nối"
+      "connected": "Đã kết nối",
+      "secured": "Được bảo mật",
+      "enterprise": "{protocol} Enterprise",
+      "headset": "Tai nghe có mic (HFP)"
     },
     "actions": {
       "unpair": "Hủy ghép nối",

@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "Farbtemperatur",
-        "desc": "Stärke der Farbtemperatur anpassen"
+        "desc": "Stärke der Farbtemperatur anpassen",
+        "desc_auto": "Festlegen, wie warm der Bildschirm nachts wird"
       },
       "uiscale": {
         "title": "UI-Skalierung",
@@ -580,7 +581,8 @@
         "notifications": "Benachrichtigungen",
         "usage": "Systemauslastung",
         "microphone": "Mikrofon",
-        "dock": "Dock"
+        "dock": "Dock",
+        "privacy": "Datenschutzanzeige"
       },
       "position": {
         "title": "Leistenposition",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "Leistenhöhe",
         "desc": "Lege die Höhe der Leiste in Prozent fest"
+      },
+      "privacy": {
+        "style": {
+          "title": "Stil",
+          "desc": "Wähle das Aussehen der Datenschutzanzeige",
+          "name": {
+            "icon": "Symbol",
+            "button": "Schaltfläche",
+            "pill": "Pille"
+          },
+          "icon": "Einfache Symbole ohne Hintergrund",
+          "button": "Eigene gefüllte Schaltfläche für jedes Gerät",
+          "pill": "Beide Symbole in einer gefüllten Pille"
+        }
       }
     },
     "theme": {
@@ -1386,8 +1402,7 @@
       }
     },
     "common": {
-      "show_bar": "Leiste anzeigen",
-      "unavailable": "Nicht verfügbar"
+      "show_bar": "Leiste anzeigen"
     },
     "position": {
       "custom": "Benutzerdefiniert"
@@ -1639,7 +1654,7 @@
     "battery": {
       "app_name": "System",
       "full_title": "Akku voll",
-      "full_body": "Akku ist vollständig geladen (100%).",
+      "full_body": "Akku ist vollständig geladen ({pct}%).",
       "low_title": "Akku schwach",
       "low_body": "Akkustand liegt bei {pct}%. Bitte Ladegerät anschließen.",
       "critical_title": "Akkustand kritisch",
@@ -1889,7 +1904,10 @@
       "disconnected": "Getrennt",
       "disconnecting": "Wird getrennt...",
       "hold": "Warten...",
-      "connected": "Verbunden"
+      "connected": "Verbunden",
+      "secured": "Gesichert",
+      "enterprise": "{protocol} Enterprise",
+      "headset": "Headset (HFP)"
     },
     "actions": {
       "unpair": "Entkoppeln",

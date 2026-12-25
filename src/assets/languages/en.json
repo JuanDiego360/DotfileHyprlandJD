@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "Color temperature",
-        "desc": "Adjust the color temperature strength"
+        "desc": "Adjust the color temperature strength",
+        "desc_auto": "Set how warm the screen gets at night"
       },
       "uiscale": {
         "title": "UI scale",
@@ -580,7 +581,8 @@
         "usage": "System usage",
         "clock": "Clock",
         "microphone": "Microphone",
-        "dock": "Dock"
+        "dock": "Dock",
+        "privacy": "Privacy indicator"
       },
       "position": {
         "title": "Bar position",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "Bar height",
         "desc": "Set the height of the bar as a percentage"
+      },
+      "privacy": {
+        "style": {
+          "title": "Style",
+          "desc": "Choose the visual appearance of the privacy indicator",
+          "name": {
+            "icon": "Icon",
+            "button": "Button",
+            "pill": "Pill"
+          },
+          "icon": "Plain icons without background",
+          "button": "Separate filled button for each device",
+          "pill": "Both icons in one filled pill"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "Show bar",
-      "unavailable": "Unavailable"
+      "show_bar": "Show bar"
     },
     "position": {
       "custom": "Custom"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "System",
       "full_title": "Battery full",
-      "full_body": "Battery is fully charged (100%).",
+      "full_body": "Battery is fully charged ({pct}%).",
       "low_title": "Battery low",
       "low_body": "Battery level is at {pct}%. Please connect your charger.",
       "critical_title": "Battery critical",
@@ -1888,7 +1903,10 @@
       "disconnected": "Disconnected",
       "disconnecting": "Disconnecting...",
       "hold": "Hold...",
-      "connected": "Connected"
+      "connected": "Connected",
+      "secured": "Secured",
+      "enterprise": "{protocol} Enterprise",
+      "headset": "Headset (HFP)"
     },
     "actions": {
       "unpair": "Unpair",

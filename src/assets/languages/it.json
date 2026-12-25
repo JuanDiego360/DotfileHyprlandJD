@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "Temperatura colore",
-        "desc": "Modifica la temperatura del colore"
+        "desc": "Modifica la temperatura del colore",
+        "desc_auto": "Imposta quanto diventa calda la tonalità dello schermo di notte"
       },
       "uiscale": {
         "title": "Scala UI",
@@ -580,7 +581,8 @@
         "notifications": "Notifiche",
         "usage": "Utilizzo del sistema",
         "microphone": "Microfono",
-        "dock": "Dock"
+        "dock": "Dock",
+        "privacy": "Indicatore della privacy"
       },
       "position": {
         "title": "Posizione barra",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "Altezza della barra",
         "desc": "Imposta l'altezza della barra come percentuale"
+      },
+      "privacy": {
+        "style": {
+          "title": "Stile",
+          "desc": "Scegli l'aspetto dell'indicatore della privacy",
+          "name": {
+            "icon": "Icona",
+            "button": "Pulsante",
+            "pill": "Pillola"
+          },
+          "icon": "Icone semplici senza sfondo",
+          "button": "Un pulsante pieno per ogni dispositivo",
+          "pill": "Entrambe le icone in un'unica pillola piena"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "Mostra barra",
-      "unavailable": "Non disponibile"
+      "show_bar": "Mostra barra"
     },
     "position": {
       "custom": "Personalizzato"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "Sistema",
       "full_title": "Batteria completamente carica",
-      "full_body": "La batteria è completamente carica (100%).",
+      "full_body": "La batteria è completamente carica ({pct}%).",
       "low_title": "Batteria scarica",
       "low_body": "La batteria è al {pct}%. Si prega di caricare il dispositivo.",
       "critical_title": "Livello batteria critico!",
@@ -1888,7 +1903,10 @@
       "disconnected": "Disconnesso",
       "disconnecting": "Disconnessione...",
       "hold": "Mantieni...",
-      "connected": "Connesso"
+      "connected": "Connesso",
+      "secured": "Protetta",
+      "enterprise": "{protocol} Enterprise",
+      "headset": "Cuffie con microfono (HFP)"
     },
     "actions": {
       "unpair": "Scollega",

@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "Temperatura boje",
-        "desc": "Prilagodite intenzitet temperature boje"
+        "desc": "Prilagodite intenzitet temperature boje",
+        "desc_auto": "Postavite koliko topao zaslon postaje noću"
       },
       "uiscale": {
         "title": "Skaliranje sučelja",
@@ -580,7 +581,8 @@
         "usage": "Korištenje sustava",
         "clock": "Sat",
         "microphone": "Mikrofon",
-        "dock": "Dock"
+        "dock": "Dock",
+        "privacy": "Pokazatelj privatnosti"
       },
       "position": {
         "title": "Položaj trake",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "Visina trake",
         "desc": "Postavite visinu trake kao postotak"
+      },
+      "privacy": {
+        "style": {
+          "title": "Stil",
+          "desc": "Odaberite izgled pokazatelja privatnosti",
+          "name": {
+            "icon": "Ikona",
+            "button": "Gumb",
+            "pill": "Kapsula"
+          },
+          "icon": "Jednostavne ikone bez pozadine",
+          "button": "Zaseban ispunjeni gumb za svaki uređaj",
+          "pill": "Obje ikone u jednoj ispunjenoj kapsuli"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "Prikaži traku",
-      "unavailable": "Nije dostupno"
+      "show_bar": "Prikaži traku"
     },
     "position": {
       "custom": "Prilagođeno"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "Sustav",
       "full_title": "Baterija je napunjena",
-      "full_body": "Baterija je potpuno napunjena (100 %).",
+      "full_body": "Baterija je potpuno napunjena ({pct} %).",
       "low_title": "Baterija je pri kraju",
       "low_body": "Razina baterije iznosi {pct} %. Priključite punjač.",
       "critical_title": "Kritično niska razina baterije",
@@ -1888,7 +1903,10 @@
       "disconnected": "Odspojeno",
       "disconnecting": "Odspajanje...",
       "hold": "Pričekajte...",
-      "connected": "Povezano"
+      "connected": "Povezano",
+      "secured": "Zaštićena",
+      "enterprise": "{protocol} Enterprise",
+      "headset": "Slušalice s mikrofonom (HFP)"
     },
     "actions": {
       "unpair": "Ukloni uparivanje",

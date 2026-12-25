@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "Température de couleur",
-        "desc": "Ajuster l'intensité de la température de couleur"
+        "desc": "Ajuster l'intensité de la température de couleur",
+        "desc_auto": "Définir la chaleur des couleurs de l'écran la nuit"
       },
       "uiscale": {
         "title": "Échelle de l'interface",
@@ -580,7 +581,8 @@
         "notifications": "Notifications",
         "usage": "Utilisation du système",
         "microphone": "Microphone",
-        "dock": "Dock"
+        "dock": "Dock",
+        "privacy": "Indicateur de confidentialité"
       },
       "position": {
         "title": "Position de la barre",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "Hauteur de la barre",
         "desc": "Définir la hauteur de la barre en pourcentage"
+      },
+      "privacy": {
+        "style": {
+          "title": "Style",
+          "desc": "Choisissez l'apparence de l'indicateur de confidentialité",
+          "name": {
+            "icon": "Icône",
+            "button": "Bouton",
+            "pill": "Pilule"
+          },
+          "icon": "Icônes simples sans arrière-plan",
+          "button": "Un bouton plein pour chaque appareil",
+          "pill": "Les deux icônes dans une seule pilule pleine"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "Afficher la barre",
-      "unavailable": "Indisponible"
+      "show_bar": "Afficher la barre"
     },
     "position": {
       "custom": "Personnalisé"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "Système",
       "full_title": "Batterie pleine",
-      "full_body": "La batterie est entièrement chargée (100 %).",
+      "full_body": "La batterie est entièrement chargée ({pct} %).",
       "low_title": "Batterie faible",
       "low_body": "Le niveau de batterie est à {pct} %. Veuillez brancher votre chargeur.",
       "critical_title": "Batterie critique",
@@ -1888,7 +1903,10 @@
       "disconnected": "Déconnecté",
       "disconnecting": "Déconnexion...",
       "hold": "Patientez...",
-      "connected": "Connecté"
+      "connected": "Connecté",
+      "secured": "Sécurisé",
+      "enterprise": "{protocol} Entreprise",
+      "headset": "Casque-micro (HFP)"
     },
     "actions": {
       "unpair": "Dissocier",

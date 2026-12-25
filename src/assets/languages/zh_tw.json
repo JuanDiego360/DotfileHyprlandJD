@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "色溫",
-        "desc": "調整色溫強度"
+        "desc": "調整色溫強度",
+        "desc_auto": "設定夜間螢幕的暖色程度"
       },
       "uiscale": {
         "title": "UI 縮放",
@@ -580,7 +581,8 @@
         "notifications": "通知",
         "usage": "系統使用情況",
         "microphone": "麥克風",
-        "dock": "Dock"
+        "dock": "Dock",
+        "privacy": "隱私指示器"
       },
       "position": {
         "title": "狀態列位置",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "列高度",
         "desc": "以百分比設定列的高度"
+      },
+      "privacy": {
+        "style": {
+          "title": "樣式",
+          "desc": "選擇隱私指示器的外觀",
+          "name": {
+            "icon": "圖示",
+            "button": "按鈕",
+            "pill": "膠囊"
+          },
+          "icon": "無背景的簡潔圖示",
+          "button": "每個裝置使用獨立的填色按鈕",
+          "pill": "兩個圖示合併在一個填色膠囊中"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "顯示狀態列",
-      "unavailable": "無法使用"
+      "show_bar": "顯示狀態列"
     },
     "position": {
       "custom": "自訂"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "系統",
       "full_title": "電池已充飽",
-      "full_body": "電池已完全充滿 (100%)。",
+      "full_body": "電池已完全充滿 ({pct}%)。",
       "low_title": "電池電量低",
       "low_body": "電池電量為 {pct}%。請連接充電器。",
       "critical_title": "電池電量嚴重不足",
@@ -1888,7 +1903,10 @@
       "disconnected": "已中斷連線",
       "disconnecting": "正在中斷連線...",
       "hold": "請稍候...",
-      "connected": "已連線"
+      "connected": "已連線",
+      "secured": "已加密",
+      "enterprise": "{protocol} 企業級",
+      "headset": "耳機麥克風（HFP）"
     },
     "actions": {
       "unpair": "取消配對",

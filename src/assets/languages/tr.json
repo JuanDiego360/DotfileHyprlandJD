@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "Renk sıcaklığı",
-        "desc": "Renk sıcaklığı yoğunluğunu ayarlayın"
+        "desc": "Renk sıcaklığı yoğunluğunu ayarlayın",
+        "desc_auto": "Ekranın gece ne kadar sıcak tonlara geçeceğini ayarlayın"
       },
       "uiscale": {
         "title": "Arayüz ölçeği",
@@ -580,7 +581,8 @@
         "notifications": "Bildirimler",
         "usage": "Sistem kullanımı",
         "microphone": "Mikrofon",
-        "dock": "Dock"
+        "dock": "Dock",
+        "privacy": "Gizlilik göstergesi"
       },
       "position": {
         "title": "Çubuk konumu",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "Çubuk yüksekliği",
         "desc": "Çubuğun yüksekliğini yüzde olarak ayarlayın"
+      },
+      "privacy": {
+        "style": {
+          "title": "Stil",
+          "desc": "Gizlilik göstergesinin görünümünü seçin",
+          "name": {
+            "icon": "Simge",
+            "button": "Düğme",
+            "pill": "Hap"
+          },
+          "icon": "Arka plansız sade simgeler",
+          "button": "Her aygıt için ayrı dolgulu düğme",
+          "pill": "Tek bir dolgulu hapta iki simge"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "Çubuğu göster",
-      "unavailable": "Kullanılamıyor"
+      "show_bar": "Çubuğu göster"
     },
     "position": {
       "custom": "Özel"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "Sistem",
       "full_title": "Pil dolu",
-      "full_body": "Pil tamamen şarj oldu (%100).",
+      "full_body": "Pil tamamen şarj oldu (%{pct}).",
       "low_title": "Pil zayıf",
       "low_body": "Pil seviyesi %{pct}. Lütfen şarj cihazınızı bağlayın.",
       "critical_title": "Pil kritik seviyede",
@@ -1888,7 +1903,10 @@
       "disconnected": "Bağlantı kesildi",
       "disconnecting": "Bağlantı kesiliyor...",
       "hold": "Bekleyin...",
-      "connected": "Bağlandı"
+      "connected": "Bağlandı",
+      "secured": "Güvenli",
+      "enterprise": "{protocol} Kurumsal",
+      "headset": "Kulaklık seti (HFP)"
     },
     "actions": {
       "unpair": "Eşleşmeyi kaldır",

@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "Kleurtemperatuur",
-        "desc": "Pas de sterkte van de kleurtemperatuur aan"
+        "desc": "Pas de sterkte van de kleurtemperatuur aan",
+        "desc_auto": "Stel in hoe warm het scherm 's nachts wordt"
       },
       "uiscale": {
         "title": "UI-schaal",
@@ -580,7 +581,8 @@
         "notifications": "Meldingen",
         "usage": "Systeemgebruik",
         "microphone": "Microfoon",
-        "dock": "Dock"
+        "dock": "Dock",
+        "privacy": "Privacy-indicator"
       },
       "position": {
         "title": "Positie van balk",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "Hoogte van de balk",
         "desc": "Stel de hoogte van de balk in als percentage"
+      },
+      "privacy": {
+        "style": {
+          "title": "Stijl",
+          "desc": "Kies het uiterlijk van de privacy-indicator",
+          "name": {
+            "icon": "Pictogram",
+            "button": "Knop",
+            "pill": "Pil"
+          },
+          "icon": "Eenvoudige pictogrammen zonder achtergrond",
+          "button": "Aparte gevulde knop voor elk apparaat",
+          "pill": "Beide pictogrammen in één gevulde pil"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "Balk tonen",
-      "unavailable": "Niet beschikbaar"
+      "show_bar": "Balk tonen"
     },
     "position": {
       "custom": "Aangepast"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "Systeem",
       "full_title": "Batterij vol",
-      "full_body": "Batterij is volledig opgeladen (100%).",
+      "full_body": "Batterij is volledig opgeladen ({pct}%).",
       "low_title": "Batterij bijna leeg",
       "low_body": "Batterijniveau is {pct}%. Sluit uw oplader aan.",
       "critical_title": "Batterijniveau kritiek",
@@ -1888,7 +1903,10 @@
       "disconnected": "Verbinding verbroken",
       "disconnecting": "Verbinding verbreken...",
       "hold": "Wachten...",
-      "connected": "Verbonden"
+      "connected": "Verbonden",
+      "secured": "Beveiligd",
+      "enterprise": "{protocol} Enterprise",
+      "headset": "Headset (HFP)"
     },
     "actions": {
       "unpair": "Ontkoppelen",

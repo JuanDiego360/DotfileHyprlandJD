@@ -414,7 +414,8 @@
       },
       "temperature": {
         "title": "色温",
-        "desc": "调整色温强度"
+        "desc": "调整色温强度",
+        "desc_auto": "设置夜间屏幕的暖色程度"
       },
       "uiscale": {
         "title": "界面缩放",
@@ -580,7 +581,8 @@
         "notifications": "通知",
         "usage": "系统使用情况",
         "microphone": "麦克风",
-        "dock": "程序坞"
+        "dock": "程序坞",
+        "privacy": "隐私指示器"
       },
       "position": {
         "title": "顶栏位置",
@@ -1011,6 +1013,20 @@
       "height": {
         "title": "栏高度",
         "desc": "以百分比设置栏的高度"
+      },
+      "privacy": {
+        "style": {
+          "title": "样式",
+          "desc": "选择隐私指示器的外观",
+          "name": {
+            "icon": "图标",
+            "button": "按钮",
+            "pill": "胶囊"
+          },
+          "icon": "无背景的简洁图标",
+          "button": "每个设备使用单独的填充按钮",
+          "pill": "两个图标合并在一个填充胶囊中"
+        }
       }
     },
     "theme": {
@@ -1385,8 +1401,7 @@
       }
     },
     "common": {
-      "show_bar": "显示顶栏",
-      "unavailable": "不可用"
+      "show_bar": "显示顶栏"
     },
     "position": {
       "custom": "自定义"
@@ -1638,7 +1653,7 @@
     "battery": {
       "app_name": "系统",
       "full_title": "电池已充满",
-      "full_body": "电池已充满电 (100%)。",
+      "full_body": "电池已充满电 ({pct}%)。",
       "low_title": "电量不足",
       "low_body": "当前电量为 {pct}%。请连接充电器。",
       "critical_title": "电量极低",
@@ -1888,7 +1903,10 @@
       "disconnected": "已断开连接",
       "disconnecting": "正在断开...",
       "hold": "保持中...",
-      "connected": "已连接"
+      "connected": "已连接",
+      "secured": "已加密",
+      "enterprise": "{protocol} 企业级",
+      "headset": "耳机（HFP）"
     },
     "actions": {
       "unpair": "取消配对",
