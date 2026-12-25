@@ -47,7 +47,7 @@ GuideTab {
     readonly property string previewBackgroundSource: {
         if (effectiveBackgroundPath === "") return "";
         if (effectiveBackgroundIsVideo) return customBackgroundActive ? "" : "file://" + Caching.getCacheDir("wallpaper") + "/current_wallpaper.png";
-        return "file://" + effectiveBackgroundPath;
+        return Caching.fileUrl(effectiveBackgroundPath);
     }
     readonly property int currentWallpaperBlur: {
         let v = Number(lockscreenSettings.wallpaperBlur);

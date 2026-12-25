@@ -59,6 +59,8 @@ Item {
     readonly property string userFontsDir: Caching.stateDir + "/fonts"
     readonly property var fontExtensions: ["ttf", "otf", "ttc"]
 
+    property real installProgress: -1
+
     signal installFinished(string id, bool ok)
 
     function validId(id) {
@@ -323,7 +325,7 @@ Item {
             return;
         }
         installedProc.command = ["bash", "-c",
-            "for f in \"$1\"/*/preset.json; do [ -f \"$f\" ] && jq -c . \"$f\" 2>/dev/null; done | jq -s .",
+            "for f in \"$1\"/*/preset.json; do [[ -f \"$f\" && \"$f\" != *.part/preset.json ]] && jq -c . \"$f\" 2>/dev/null; done | jq -s .",
             "_", root.communityDir];
         installedProc.running = true;
     }
@@ -447,6 +449,7 @@ Item {
         let dev = root.devApi && urls.every(u => String(u).indexOf(root.apiBase + "/") === 0);
         root.lastError = "";
         root.installingId = detail.id;
+        root.installProgress = -1;
         root.pendingApplyId = applyAfter ? detail.id : "";
         installProc.local = false;
         installProc.command = ["bash", "-c", root.installScript, "_",
@@ -535,6 +538,7 @@ Item {
         root.popupRequest = null;
         root.popupOpen = false;
         root.popupDetail = null;
+        root.installProgress = -1;
         if (root.popupMode === "file") {
             extractProc.queued = "";
             extractProc.running = false;
@@ -643,6 +647,7 @@ Item {
         });
         root.lastError = "";
         root.installingId = file.id;
+        root.installProgress = -1;
         root.pendingApplyId = applyAfter ? file.id : "";
         installProc.local = true;
         installProc.command = ["bash", "-c", root.installFileScript, "_", file.dir, root.presetDir(file.id), file.wallpaper,
@@ -762,14 +767,30 @@ Item {
         + "rm -rf \"$tmp\"; mkdir -p \"$tmp\" || exit 1\n"
         + "fail() { rm -rf \"$tmp\"; exit \"$1\"; }\n"
         + "proto=\"$7\"; base=\"${5%/*}\"\n"
-        + "dl() { curl -fsSL --max-filesize \"$3\" --connect-timeout 15 --max-time \"${4:-180}\" --proto \"$proto\" --proto-redir =https -o \"$tmp/$2\" \"$1\"; }\n"
+        + "dl() { curl -fsSL --max-filesize \"$3\" --connect-timeout 15 --speed-limit 1024 --speed-time 30 --proto \"$proto\" --proto-redir =https -o \"$tmp/$2\" \"$1\"; }\n"
         + "dl \"$3\" preset.json 1M || fail 10\n"
+        + "jq -e --arg id \"$2\" '.kind == \"serpantinum-preset\" and .format == 1 and .id == $id' \"$tmp/preset.json\" >/dev/null 2>&1 || fail 13\n"
+        + "imgs=$(jq -r '(.images // {}) | to_entries[] | .key as $k | (.value.file // \"\") as $f | select(($k | test(\"^image-[0-9]$\")) and ($f | test(\"^image-[0-9][.](jpg|png)$\")) and ($f | startswith($k + \".\")) and ((.value.sha256 // \"\") | test(\"^[0-9a-f]{64}$\"))) | $f + \" \" + .value.sha256' \"$tmp/preset.json\") || fail 13\n"
+        + "clips=$(jq -r '(.clips // {}) | to_entries[] | .key as $k | (.value.file // \"\") as $f | select(($k | test(\"^clip-[0-9]$\")) and ($f | test(\"^clip-[0-9][.](mp4|webm|mkv|mov)$\")) and ($f | startswith($k + \".\")) and ((.value.sha256 // \"\") | test(\"^[0-9a-f]{64}$\"))) | $f + \" \" + .value.sha256' \"$tmp/preset.json\") || fail 13\n"
+        + "font=$(jq -r '(.font.file // \"\") as $f | (.font.sha256 // \"\") as $s | select(($f | test(\"^font[.](ttf|otf|ttc)$\")) and ($s | test(\"^[0-9a-f]{64}$\"))) | $f + \" \" + $s' \"$tmp/preset.json\") || fail 13\n"
+        + "urls=(\"$3\" \"$4\" \"$5\")\n"
+        + "[ -n \"${10}\" ] && urls+=(\"${10}\")\n"
+        + "while read -r f sum; do [ -n \"$f\" ] && urls+=(\"$base/$f\"); done <<< \"$imgs\"$'\\n'\"$clips\"$'\\n'\"$font\"\n"
+        + "size() { curl -fsSIL --connect-timeout 15 --max-time 20 --proto \"$proto\" --proto-redir =https \"$1\" | awk '/^HTTP/ { ok = $2 == 200; n = 0 } ok && tolower($1) == \"content-length:\" { n = $2 + 0 } END { if (n > 0) print n }'; }\n"
+        + "progress() {\n"
+        + "    local total\n"
+        + "    total=$(for u in \"${urls[@]}\"; do size \"$u\" & done | awk '{ s += $1 } END { print NR, s + 0 }')\n"
+        + "    [ \"${total% *}\" = \"${#urls[@]}\" ] || return\n"
+        + "    while [ -d \"$tmp\" ] && kill -0 $$ 2>/dev/null; do\n"
+        + "        stat -c %s \"$tmp\"/* 2>/dev/null | awk -v total=\"${total#* }\" '{ s += $1 } END { print s + 0, total }'\n"
+        + "        sleep 0.2\n"
+        + "    done\n"
+        + "}\n"
+        + "progress &\n"
         + "dl \"$4\" preview.jpg 2M || fail 11\n"
         + "dl \"$5\" wallpaper.jpg 15M || fail 12\n"
-        + "jq -e --arg id \"$2\" '.kind == \"serpantinum-preset\" and .format == 1 and .id == $id' \"$tmp/preset.json\" >/dev/null 2>&1 || fail 13\n"
         + "[ \"$(sha256sum \"$tmp/wallpaper.jpg\" | cut -d' ' -f1)\" = \"$6\" ] || fail 14\n"
         + "for f in preview.jpg wallpaper.jpg; do [ \"$(file -b --mime-type \"$tmp/$f\")\" = image/jpeg ] || fail 15; done\n"
-        + "imgs=$(jq -r '(.images // {}) | to_entries[] | .key as $k | (.value.file // \"\") as $f | select(($k | test(\"^image-[0-9]$\")) and ($f | test(\"^image-[0-9][.](jpg|png)$\")) and ($f | startswith($k + \".\")) and ((.value.sha256 // \"\") | test(\"^[0-9a-f]{64}$\"))) | $f + \" \" + .value.sha256' \"$tmp/preset.json\") || fail 13\n"
         + "while read -r f sum; do\n"
         + "    [ -n \"$f\" ] || continue\n"
         + "    dl \"$base/$f\" \"$f\" 3M || fail 12\n"
@@ -777,14 +798,12 @@ Item {
         + "    case \"$f\" in *.png) want=image/png ;; *) want=image/jpeg ;; esac\n"
         + "    [ \"$(file -b --mime-type \"$tmp/$f\")\" = \"$want\" ] || fail 15\n"
         + "done <<< \"$imgs\"\n"
-        + "clips=$(jq -r '(.clips // {}) | to_entries[] | .key as $k | (.value.file // \"\") as $f | select(($k | test(\"^clip-[0-9]$\")) and ($f | test(\"^clip-[0-9][.](mp4|webm|mkv|mov)$\")) and ($f | startswith($k + \".\")) and ((.value.sha256 // \"\") | test(\"^[0-9a-f]{64}$\"))) | $f + \" \" + .value.sha256' \"$tmp/preset.json\") || fail 13\n"
         + "while read -r f sum; do\n"
         + "    [ -n \"$f\" ] || continue\n"
-        + "    dl \"$base/$f\" \"$f\" 10M 300 || fail 12\n"
+        + "    dl \"$base/$f\" \"$f\" 10M || fail 12\n"
         + "    [ \"$(sha256sum \"$tmp/$f\" | cut -d' ' -f1)\" = \"$sum\" ] || fail 14\n"
         + "    case \"$(file -b --mime-type \"$tmp/$f\")\" in video/*) ;; *) fail 15 ;; esac\n"
         + "done <<< \"$clips\"\n"
-        + "font=$(jq -r '(.font.file // \"\") as $f | (.font.sha256 // \"\") as $s | select(($f | test(\"^font[.](ttf|otf|ttc)$\")) and ($s | test(\"^[0-9a-f]{64}$\"))) | $f + \" \" + $s' \"$tmp/preset.json\") || fail 13\n"
         + "if [ -n \"$font\" ]; then\n"
         + "    read -r f sum <<< \"$font\"\n"
         + "    dl \"$base/$f\" \"$f\" 11M || fail 12\n"
@@ -793,7 +812,7 @@ Item {
         + "fi\n"
         + "video=\"${10##*/}\"\n"
         + "if [ -n \"${10}\" ]; then\n"
-        + "    dl \"${10}\" \"$video\" 52M 900 || fail 12\n"
+        + "    dl \"${10}\" \"$video\" 52M || fail 12\n"
         + "    [ \"$(sha256sum \"$tmp/$video\" | cut -d' ' -f1)\" = \"${11}\" ] || fail 14\n"
         + "    case \"$(file -b --mime-type \"$tmp/$video\")\" in video/*) ;; *) fail 15 ;; esac\n"
         + "fi\n"
@@ -1230,10 +1249,17 @@ Item {
     Process {
         id: installProc
         property bool local: false
+        stdout: SplitParser {
+            onRead: function(line) {
+                let match = /^(\d+) (\d+)$/.exec(line);
+                if (match && root.installingId !== "" && Number(match[2]) > 0) root.installProgress = Math.min(1, Number(match[1]) / Number(match[2]));
+            }
+        }
         onExited: function(exitCode) {
             let id = root.installingId;
             root.installingId = "";
             if (exitCode === 0) {
+                if (root.installProgress >= 0) root.installProgress = 1;
                 if (!installProc.local) root.pingDownload(id);
                 root.reloadInstalled();
             } else {
@@ -1326,5 +1352,8 @@ Item {
         }
     }
 
-    Component.onCompleted: root.reloadInstalled()
+    Component.onCompleted: {
+        Quickshell.execDetached(["bash", "-c", "rm -rf -- \"$1\"/*.part", "_", root.communityDir]);
+        root.reloadInstalled();
+    }
 }

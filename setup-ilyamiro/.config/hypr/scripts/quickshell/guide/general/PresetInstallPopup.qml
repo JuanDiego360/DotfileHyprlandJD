@@ -28,6 +28,7 @@ ShellOverlayWindow {
     property bool applyAfterInstall: false
     property bool applying: false
     readonly property bool working: popup.busy || popup.applying
+    readonly property bool showProgress: CommunityPresets.installProgress >= 0
 
     function cancel() {
         if (popup.working) return;
@@ -209,13 +210,18 @@ ShellOverlayWindow {
                         Layout.preferredHeight: popup.s(46)
                         scale: popup.reveal
 
-                        LoaderIcon {
+                        ShaderEffect {
                             anchors.centerIn: parent
                             width: parent.width / 0.72
                             height: width
-                            accentColor: ThemeBackend.mauve
-                            running: popup.visible
-                            morphSpeed: 0.3
+
+                            property vector2d itemSize: Qt.vector2d(width, height)
+                            property color accentColor: ThemeBackend.mauve
+                            property vector4d cfg1: Qt.vector4d(9, 0.12, 1.0, 1.0)
+                            property vector4d cfg2: cfg1
+                            property vector4d params: Qt.vector4d(1.0, 0.0, 0.0, 0.0)
+
+                            fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/loader_blob.frag.qsb"
                         }
 
                         Text {
@@ -447,7 +453,7 @@ ShellOverlayWindow {
                     Image {
                         anchors.fill: parent
                         visible: popup.fileMode
-                        source: (popup.fileMode && popup.fileInfo && popup.fileInfo.wallpaper !== "") ? ("file://" + popup.fileInfo.dir + "/" + popup.fileInfo.wallpaper) : ""
+                        source: (popup.fileMode && popup.fileInfo && popup.fileInfo.wallpaper !== "") ? Caching.fileUrl(popup.fileInfo.dir + "/" + popup.fileInfo.wallpaper) : ""
                         sourceSize.width: 1200
                         sourceSize.height: 1200
                         fillMode: Image.PreserveAspectCrop
@@ -470,7 +476,7 @@ ShellOverlayWindow {
                                 y: modelData.y
                                 width: modelData.w
                                 height: modelData.h
-                                source: "file://" + popup.fileInfo.dir + "/" + modelData.file
+                                source: Caching.fileUrl(popup.fileInfo.dir + "/" + modelData.file)
                                 fillMode: Image.Stretch
                                 asynchronous: true
                                 cache: false
@@ -568,9 +574,12 @@ ShellOverlayWindow {
 
                 RowLayout {
                     anchors.centerIn: parent
+                    width: popup.showProgress ? parent.width : implicitWidth
+                    layoutDirection: I18n.layoutDirection
                     spacing: popup.s(12)
                     opacity: popup.working ? 1.0 : 0.0
                     visible: opacity > 0.01
+                    Behavior on width { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
                     Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
                     LoaderIcon {
@@ -581,12 +590,54 @@ ShellOverlayWindow {
                         morphSpeed: 1.2
                     }
 
-                    Text {
-                        text: popup.applying ? I18n.t("guide.general.presets.community.install.applying", "Applying preset") : I18n.t("guide.general.presets.community.installing", "Installing")
-                        color: ThemeBackend.text
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: popup.s(14)
-                        font.bold: true
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: popup.s(6)
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            layoutDirection: I18n.layoutDirection
+                            spacing: popup.s(12)
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: popup.applying ? I18n.t("guide.general.presets.community.install.applying", "Applying preset") : I18n.t("guide.general.presets.community.installing", "Installing")
+                                color: ThemeBackend.text
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: popup.s(14)
+                                font.bold: true
+                                horizontalAlignment: I18n.textAlignment
+                            }
+
+                            Text {
+                                visible: popup.showProgress
+                                text: Math.round(CommunityPresets.installProgress * 100) + "%"
+                                color: ThemeBackend.subtext0
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: popup.s(12)
+                                font.features: { "tnum": 1 }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: popup.s(8)
+                            visible: popup.showProgress
+                            radius: height / 2
+                            color: ThemeBackend.surface0
+
+                            Rectangle {
+                                anchors.left: I18n.rtl ? undefined : parent.left
+                                anchors.right: I18n.rtl ? parent.right : undefined
+                                height: parent.height
+                                width: Math.max(height, parent.width * fraction)
+                                radius: parent.radius
+                                color: ThemeBackend.mauve
+
+                                property real fraction: Math.max(0, CommunityPresets.installProgress)
+                                Behavior on fraction { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                            }
+                        }
                     }
                 }
             }
