@@ -15,6 +15,9 @@ export CARGO_NET_GIT_FETCH_WITH_CLI=true
 # penguins-eggs incluye un binario grub-bios-setup (i386-pc) que siempre reporta libdevmapper.so.1.02.1
 REBUILD_IGNORE=("penguins-eggs")
 
+# Mirrors de CachyOS conocidos por servir .db y .db.sig desfasados por caché CDN rota
+BAD_CACHY_MIRRORS_REGEX='krfoss\.org'
+
 has_errors=false
 failed_steps=()
 suggested_solutions=()
@@ -113,9 +116,9 @@ diagnose_log() {
 
     # Caso 5: Error de firmas / keyring / mirrors desincronizados
     if [ "$matched" = false ] && printf '%s\n' "$clean_log" | grep -qiE 'firma.*(no es válida|inválida|corrupt)|invalid or corrupted|could not verify signatures|marginal trust|unknown trust'; then
-        suggested_solutions+=("Error de firmas o mirror desincronizado.
-    Regenera los mirrors, actualiza los keyrings y reintenta ejecutando:
-      sudo cachyos-rate-mirrors && sudo pacman -Sy --needed archlinux-keyring cachyos-keyring && sudo pacman -Syyu")
+        suggested_solutions+=("Error de firmas o mirror desincronizado (ej. *.krfoss.org sirviendo .db viejo con .db.sig nuevo).
+    Desactiva krfoss.org, prioriza cdn77.cachyos.org y sincroniza ejecutando:
+      sudo sed -i -E 's|^(Server = .*krfoss\.org)|# \1|' /etc/pacman.d/cachyos*mirrorlist && sudo pacman -Syyu")
         matched=true
     fi
 
@@ -166,6 +169,39 @@ $dep_detail
         suggested_solutions+=("Error en '$step_name'. Revisa el registro guardado ejecutando:
       tail -n 40 $LAST_ERROR_LOG")
     fi
+}
+
+fix_cachyos_mirrors() {
+    local changed=false
+    local mfile arch_token cdn_line first_server
+    for mfile in /etc/pacman.d/cachyos-mirrorlist /etc/pacman.d/cachyos-v3-mirrorlist /etc/pacman.d/cachyos-v4-mirrorlist; do
+        [ -f "$mfile" ] || continue
+        # shellcheck disable=SC2016
+        case "$mfile" in
+            *-v3-mirrorlist) arch_token='$arch_v3' ;;
+            *-v4-mirrorlist) arch_token='$arch_v4' ;;
+            *) arch_token='$arch' ;;
+        esac
+        cdn_line="Server = https://cdn77.cachyos.org/repo/${arch_token}/\$repo"
+
+        if grep -Eq "^[[:space:]]*Server[[:space:]]*=.*${BAD_CACHY_MIRRORS_REGEX}" "$mfile"; then
+            sudo sed -i -E "s|^([[:space:]]*Server[[:space:]]*=.*${BAD_CACHY_MIRRORS_REGEX})|# [desactivado por cache/firma rota] \1|" "$mfile"
+            changed=true
+        fi
+
+        first_server=$(grep -Em1 '^[[:space:]]*Server[[:space:]]*=' "$mfile" || true)
+        if [[ "$first_server" != *"cdn77.cachyos.org"* ]]; then
+            sudo sed -i -E '/^[[:space:]]*Server[[:space:]]*=.*cdn77\.cachyos\.org/d' "$mfile"
+            sudo sed -i "1i ${cdn_line}" "$mfile"
+            changed=true
+        fi
+    done
+
+    if [ "$changed" = true ]; then
+        echo "🔧 Mirrors de CachyOS saneados: se desactivó 'krfoss.org' y se priorizó 'cdn77.cachyos.org'."
+        return 0
+    fi
+    return 1
 }
 
 cleanup() {
@@ -224,12 +260,18 @@ fi
 # -----------------------------------------------------------------------------
 echo
 echo "--> 1. Sincronizando y actualizando repositorios oficiales y CachyOS..."
-if ! run_logged "sudo pacman -Syu"; then
+pacman_sync_flag="-Syu"
+if fix_cachyos_mirrors; then
+    pacman_sync_flag="-Syyu"
+fi
+
+if ! run_logged "sudo pacman $pacman_sync_flag"; then
     echo
-    echo "⚠️  Falló 'pacman -Syu' (posible mirror desincronizado o firma desfasada)."
+    echo "⚠️  Falló 'pacman $pacman_sync_flag' (posible mirror desincronizado o firma desfasada)."
     if command -v cachyos-rate-mirrors &>/dev/null; then
         echo "    Regenerando mirrors de CachyOS con 'cachyos-rate-mirrors'..."
         sudo cachyos-rate-mirrors || true
+        fix_cachyos_mirrors || true
     fi
     echo "    Verificando keyrings (archlinux-keyring y cachyos-keyring)..."
     sudo pacman -Sy --needed --noconfirm archlinux-keyring cachyos-keyring || true
