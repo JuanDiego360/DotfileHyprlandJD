@@ -86,7 +86,7 @@ Item {
         let count = widgetRepeater.count;
         for (let i = 0; i < count; i++) {
             let p = widgetRepeater.itemAt(i);
-            if (p && String(p.wId) === String(selectedId)) return p;
+            if (p && String(p.wId) === String(selectedId)) return p.faceMissing ? null : p;
         }
         return null;
     }
@@ -355,6 +355,10 @@ Item {
                 if (old.wVariant !== e.wVariant) WidgetSync.setVariant(mon, id, e.wVariant);
                 if ((old.wImagePath || "") !== (e.wImagePath || "")) WidgetSync.setImagePath(mon, id, e.wImagePath || "");
                 let oldProps = old.wProps || {};
+                for (let setting of WidgetRegistry.additionalSettings(e.wType)) {
+                    let k = setting.property;
+                    if (oldProps[k] !== undefined && nextProps[k] === undefined && setting.defaultValue !== undefined) nextProps[k] = setting.defaultValue;
+                }
                 for (let k in nextProps) {
                     if (JSON.stringify(oldProps[k]) !== JSON.stringify(nextProps[k])) WidgetSync.setProperty(mon, id, k, nextProps[k]);
                 }
@@ -408,6 +412,7 @@ Item {
         redactorMode.propsRevision++;
         redactorMode.updateToolbarObscured();
         initTimer.restart();
+        return snapshotModel();
     }
 
     HistoryStack {
