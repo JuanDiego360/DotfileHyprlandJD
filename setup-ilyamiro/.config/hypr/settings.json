@@ -113,6 +113,35 @@
     "soundFile": "/home/juandiego/dotfiles/src/assets/sounds/notifications/Botanica.wav",
     "showEmptyGraphic": true,
     "rightClickClose": true
+  },
+  "bar": {
+    "mediaHideWhenIdle": true,
+    "mediaWidth": 90,
+    "sysmonStats": [
+      "temp"
+    ],
+    "modules": {
+      "left": [
+        "left",
+        "workspaces",
+        "focus"
+      ],
+      "center": [
+        "timedate",
+        "info",
+        "weather",
+        "media"
+      ],
+      "right": [
+        "tray",
+        "sysmon",
+        "kb",
+        "wifi",
+        "bt",
+        "vol",
+        "bat"
+      ]
+    }
   }
 }
 

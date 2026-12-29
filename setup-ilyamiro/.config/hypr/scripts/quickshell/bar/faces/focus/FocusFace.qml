@@ -27,9 +27,12 @@ BarFaceBase {
     readonly property bool isFocused: isPreview ? true : CurrentFocus.isFocused
     readonly property bool isFaceVisible: isFocused
 
-    readonly property real maxLength: s(300)
+    readonly property real baseMaxLength: s(220)
+    readonly property real maxLength: (module && isFinite(module.maxLength))
+        ? Math.min(baseMaxLength, Math.max(0, module.maxLength))
+        : baseMaxLength
 
-    property real targetLength: (moduleActive && isFocused && faceLoader.item)
+    property real targetLength: (moduleActive && isFocused && faceLoader.item && maxLength >= s(40))
         ? Math.min(maxLength, isVertical ? faceLoader.item.implicitHeight : faceLoader.item.implicitWidth)
         : 0
 
