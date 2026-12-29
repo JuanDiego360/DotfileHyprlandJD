@@ -4,6 +4,7 @@ import "../"
 import "../../"
 import "../../reusables"
 import "../../reusables/guide"
+import "../plugins"
 
 GuideTab {
     id: generalTabRoot
@@ -29,6 +30,7 @@ GuideTab {
             "muteSfx": false,
             "sfxVolume": 100,
             "quickactions": true,
+            "quickactionsFreeFullscreenEdges": false,
             "dailyPing": true,
             "autoUpdate": true
         })
@@ -39,6 +41,7 @@ GuideTab {
     readonly property bool muteSfx: Boolean(generalSettings.muteSfx !== undefined ? generalSettings.muteSfx : false)
     readonly property real sfxVolume: Number(generalSettings.sfxVolume !== undefined ? generalSettings.sfxVolume : 100)
     readonly property bool quickactions: Boolean(generalSettings.quickactions !== undefined ? generalSettings.quickactions : true)
+    readonly property bool quickactionsFreeFullscreenEdges: Boolean(generalSettings.quickactionsFreeFullscreenEdges)
     readonly property bool dailyPing: Boolean(generalSettings.dailyPing !== undefined ? generalSettings.dailyPing : true)
     readonly property bool autoUpdate: Boolean(generalSettings.autoUpdate !== undefined ? generalSettings.autoUpdate : true)
     property bool isLocEditOpen: false
@@ -128,6 +131,8 @@ GuideTab {
         GeneralAudioSection { tab: generalTabRoot }
 
         GeneralBehaviorSection { tab: generalTabRoot }
+
+        PluginCards { page: "general"; tab: generalTabRoot }
 
         GeneralTimeSection { tab: generalTabRoot }
 

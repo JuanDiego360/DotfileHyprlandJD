@@ -5,9 +5,9 @@ Item {
     id: root
 
     readonly property var notes: [
-        I18n.t("whatsnew.notes.cli_timers", "Timer, stopwatch and Pomodoro commands in the CLI"),
-        I18n.t("whatsnew.notes.cli_help", "Translated --help for every serpantinum command"),
-        I18n.t("whatsnew.notes.bangla", "Bangla translation"),
+        I18n.t("whatsnew.notes.wellbeing", "Redesigned digital wellbeing: clearer charts, easier navigation, and undo for removed limits"),
+        I18n.t("whatsnew.notes.settings_tabs", "Plugins can add their own tabs to the settings"),
+        I18n.t("whatsnew.notes.marketplace", "Open the plugin marketplace right from the welcome tab"),
         I18n.t("whatsnew.notes.fixes", "Bug fixes and performance improvements")
     ]
 

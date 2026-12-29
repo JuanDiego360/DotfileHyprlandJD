@@ -11,7 +11,9 @@ Scope {
     id: polkitScope
 
     Dim {
+        id: polkitDim
         active: PolkitService.isActive
+        excludedScreen: polkitWindow.screen
         opacity: 0.55
         blockInput: true
         namespace: "serpantinum-polkit-dim"
@@ -24,6 +26,7 @@ Scope {
 
         WlrLayershell.namespace: "serpantinum-polkit"
         screen: _resolvedScreen
+        color: polkitDim.backdropColor
         overlayOpen: PolkitService.isActive
         visible: PolkitService.isActive
         exclusiveKeyboardFocus: true
